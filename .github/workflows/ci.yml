@@ -65,7 +65,7 @@ jobs:
         run: test -f .next/standalone/server.js
 
       - name: Archiver le build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fiscam-next-build
           path: |
