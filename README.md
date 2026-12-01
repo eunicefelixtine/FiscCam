@@ -289,12 +289,16 @@ fourni dans `prisma/schema.prisma` comme contrat d'intégration.
 
 | Workflow | Déclencheur | Rôle |
 | --- | --- | --- |
-| `ci.yml` | push/PR sur `main` | `npm ci`, `typecheck`, 58 tests Vitest, build Next.js, vérification de la sortie standalone et archivage de l'artefact |
+| `ci.yml` | push/PR sur `main` | `npm ci`, `typecheck`, 58 tests Vitest, audit des dépendances de production, build Next.js, vérification de la sortie standalone et archivage de l'artefact |
 | `codeql.yml` | push/PR + lundi 03:17 | analyse statique de sécurité JavaScript/TypeScript (résultats dans l'onglet Security) |
-| `dependency-review.yml` | pull request | bloque les PR introduisant une dépendance vulnérable (sévérité haute) |
 | `docker-publish.yml` | tag `v*` ou manuel | construit l'image de production et la publie sur GHCR (aucune clé requise : `GITHUB_TOKEN`) |
 
 La CI ne demande aucun secret : l'application se construit sans base externe.
+La **revue de dépendances** GitHub n'est pas fournie : elle exige que le graphe
+de dépendances soit activé dans les paramètres de sécurité du dépôt, ce qui
+requiert un accès administrateur.
+`npm audit --audit-level=critical` la remplace dans la CI ; Dependabot surveille
+les mises à jour hebdomadaires.
 Pour activer la publication d'images, pousser un tag :
 
 ```bash
