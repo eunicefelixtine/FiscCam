@@ -1,5 +1,8 @@
 # FiscCam — Gestion fiscale pour les commerçants camerounais
 
+[![CI](https://github.com/eunicefelixtine/FiscCam/actions/workflows/ci.yml/badge.svg)](https://github.com/eunicefelixtine/FiscCam/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/eunicefelixtine/FiscCam/actions/workflows/codeql.yml/badge.svg)](https://github.com/eunicefelixtine/FiscCam/actions/workflows/codeql.yml)
+
 FiscCam est une application web responsive installable (PWA) destinée aux commerçants du Cameroun. Elle centralise les obligations fiscales, échéances, paiements et justificatifs, et fournit des estimations indicatives. L’application suit les paiements : elle ne les effectue pas dans le MVP. Toute estimation fiscale doit être vérifiée au regard des textes officiels en vigueur et afficher clairement qu’elle n’est pas officielle.
 
 > **État du dépôt :** le socle applicatif Next.js est initialisé et le lot **TSEFACK Klein** (BF-27 à BF-34, BF-38 à BF-41, BF-44) est implémenté, testé et documenté — voir [`docs/lot-tsefack-klein.md`](docs/lot-tsefack-klein.md). Les lots Comptes, Paiements et la clôture finale restent à intégrer ; les commandes d'installation ci-dessous sont désormais opérationnelles (`npm install`, `npm run dev`, `npm run test`).
@@ -281,6 +284,35 @@ fourni dans `prisma/schema.prisma` comme contrat d'intégration.
 | `/[locale]/annuaire` | centres des impôts et CGA filtrables par ville |
 | `/[locale]/admin/regles` | versions de règles, édition, publication, archivage, journal d'audit |
 | `/[locale]/admin/supervision` | utilisateurs, paiements, rappels, export CSV |
+
+### Intégration continue (GitHub Actions)
+
+| Workflow | Déclencheur | Rôle |
+| --- | --- | --- |
+| `ci.yml` | push/PR sur `main` | `npm ci`, `typecheck`, 58 tests Vitest, build Next.js, vérification de la sortie standalone et archivage de l'artefact |
+| `codeql.yml` | push/PR + lundi 03:17 | analyse statique de sécurité JavaScript/TypeScript (résultats dans l'onglet Security) |
+| `dependency-review.yml` | pull request | bloque les PR introduisant une dépendance vulnérable (sévérité haute) |
+| `docker-publish.yml` | tag `v*` ou manuel | construit l'image de production et la publie sur GHCR (aucune clé requise : `GITHUB_TOKEN`) |
+
+La CI ne demande aucun secret : l'application se construit sans base externe.
+Pour activer la publication d'images, pousser un tag :
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+### Déploiement conteneurisé
+
+```bash
+docker compose up -d --build       # http://localhost:3000/fr
+docker compose ps                  # état + healthcheck /api/health
+```
+
+Le `Dockerfile` multi-étapes produit une image Node 22 minimale (utilisateur non
+root, healthcheck, volume `/app/.data`). Les secrets de production ne doivent
+jamais être copiés dans l'image : utiliser les variables d'environnement ou un
+gestionnaire de secrets. Procédure de retour arrière : redéployer le tag
+précédent (`docker compose up -d` avec l'image GHCR antérieure).
 
 ### Points de vigilance
 
