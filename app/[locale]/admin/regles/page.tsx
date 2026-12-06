@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { listAuditLogs, listRuleSets } from "@/lib/store/repository";
-import { getActor, isAdminRoleEnforced } from "@/lib/auth/actor";
+import { checkAdminPageAccess } from "@/lib/auth/session";
 import { formatDate } from "@/lib/domain/money";
-import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
+import { AccessDenied, Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +28,17 @@ export default async function AdminRulesPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const { allowed } = await checkAdminPageAccess(locale, "admin.rules", `/${locale}/admin/regles`);
+  if (!allowed) {
+    return (
+      <AccessDenied
+        title={dict.accessDenied.title}
+        description={dict.accessDenied.description}
+        ctaHref={`/${locale}/profil`}
+        ctaLabel={dict.accessDenied.cta}
+      />
+    );
+  }
   const [ruleSets, auditLogs] = await Promise.all([listRuleSets(), listAuditLogs(12)]);
 
   return (
@@ -42,14 +53,6 @@ export default async function AdminRulesPage({
           </Link>
         }
       />
-
-      {!isAdminRoleEnforced() ? (
-        <Alert tone="warning" title={dict.adminRules.actor}>
-          {locale === "fr"
-            ? `Mode démonstration : les actions sont journalisées sous « ${getActor()} ». Le contrôle de rôle administrateur (Auth.js, BF-06) sera branché lors de l'intégration.`
-            : `Demo mode: actions are logged as “${getActor()}”. Administrator role control (Auth.js, BF-06) will be wired during integration.`}
-        </Alert>
-      ) : null}
 
       <Card className="mt-5">
         <CardHeader title={dict.adminRules.list} subtitle={`${ruleSets.length} ${locale === "fr" ? "version(s)" : "version(s)"}`} />

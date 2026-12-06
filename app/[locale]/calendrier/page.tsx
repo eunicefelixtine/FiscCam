@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { getCurrentSession } from "@/lib/auth/session";
+import { requirePageSession } from "@/lib/auth/session";
 import {
   getMerchantBundle,
   listObligationsWithStatus,
@@ -33,9 +33,9 @@ export default async function CalendrierPage({
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
 
-  const sessionCtx = await getCurrentSession();
-  const merchantId = sessionCtx?.merchant?.id ?? "m1";
-  const userId = sessionCtx?.user.id ?? "u1";
+  const sessionCtx = await requirePageSession(locale, `/${locale}/calendrier`);
+  const merchantId = sessionCtx.merchant?.id ?? "m1";
+  const userId = sessionCtx.user.id;
 
   const [bundle, obligations, reminderLogs, notifications] = await Promise.all([
     getMerchantBundle(merchantId),

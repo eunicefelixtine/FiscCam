@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { AccessDeniedError, assertPermission, hasPermission } from "@/lib/domain/accounts";
+import { requireAdminSessionActor } from "@/lib/auth/actor";
+import {
+  requireAuthenticatedSession,
+  resolveMerchantActionContext,
+  sanitizeNextPath,
+} from "@/lib/auth/session";
 
 describe("contrôle d'accès par rôle RBAC (BF-06)", () => {
   it("autorise le propriétaire sur le profil, les établissements, l'équipe et les obligations", () => {
@@ -29,5 +35,23 @@ describe("contrôle d'accès par rôle RBAC (BF-06)", () => {
     expect(hasPermission("ADMIN", "admin.users")).toBe(true);
     expect(hasPermission("ADMIN", "admin.broadcasts")).toBe(true);
     expect(() => assertPermission("CASHIER", "admin.users")).toThrow(AccessDeniedError);
+  });
+
+  it("refuse toute action serveur sans session authentifiée active", async () => {
+    await expect(resolveMerchantActionContext("profile.write")).rejects.toThrow(
+      AccessDeniedError,
+    );
+    await expect(requireAuthenticatedSession()).rejects.toThrow(AccessDeniedError);
+    await expect(requireAdminSessionActor("admin.rules")).rejects.toThrow(
+      AccessDeniedError,
+    );
+  });
+
+  it("valide le paramètre de redirection interne ?next= contre les redirections ouvertes", () => {
+    expect(sanitizeNextPath("fr", "/fr/profil")).toBe("/fr/profil");
+    expect(sanitizeNextPath("en", "/en/obligations?tab=1")).toBe("/en/obligations?tab=1");
+    expect(sanitizeNextPath("fr", "https://evil.example/phish")).toBeNull();
+    expect(sanitizeNextPath("fr", "//evil.example")).toBeNull();
+    expect(sanitizeNextPath("fr", "/en/profil")).toBeNull();
   });
 });

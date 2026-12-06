@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAuthenticatedSession } from "@/lib/auth/session";
 import {
   createInvoice,
   addExpense,
@@ -25,6 +26,7 @@ export async function createSaleAction(input: unknown): Promise<ActionResult<{ i
   const parsed = saleSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
+    await requireAuthenticatedSession();
     const sale = await addSale(parsed.data);
     revalidatePath("/", "layout");
     return { ok: true, data: { id: sale.id } };
@@ -37,6 +39,7 @@ export async function createExpenseAction(input: unknown): Promise<ActionResult<
   const parsed = expenseSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
+    await requireAuthenticatedSession();
     const expense = await addExpense(parsed.data);
     revalidatePath("/", "layout");
     return { ok: true, data: { id: expense.id } };
@@ -55,6 +58,7 @@ export async function syncOfflineAction(input: unknown): Promise<ActionResult<Sy
   const parsed = offlineBatchSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
+    await requireAuthenticatedSession();
     const result = await syncOfflineBatch(parsed.data);
     revalidatePath("/", "layout");
     return { ok: true, data: result };
@@ -67,6 +71,7 @@ export async function createInvoiceAction(input: unknown): Promise<ActionResult<
   const parsed = invoiceInputSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
+    await requireAuthenticatedSession();
     const invoice = await createInvoice(parsed.data);
     revalidatePath("/", "layout");
     return { ok: true, data: invoice };

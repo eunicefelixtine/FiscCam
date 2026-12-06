@@ -37,7 +37,7 @@
 ## 3. Fournisseurs & configuration (.env)
 
 - `AUTH_SECRET` : clé HMAC-SHA256 utilisée pour signer les cookies de session `HttpOnly` (`fiscam_session`).
-- `FISCAM_ADMIN_AUTH` : laisser à `"demo"` pendant la recette multi-lots ; passer à `"enforced"` en production pour exiger une session `ADMIN` authentifiée sur tout le back-office.
+- `FISCAM_ADMIN_AUTH` : `"enforced"` par défaut — toute page commerçant ou `/admin/*`, toute Server Action et tout export admin exigent une session authentifiée valide (et le rôle `ADMIN` pour `/admin/*`).
 - `SMS_PROVIDER` / `SMS_API_KEY` : si `SMS_API_KEY` est vide, les envois OTP, rappels et diffusions utilisent l'adaptateur sandbox local (`lib/notifications/providers.ts`).
 - `WHATSAPP_API_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` : configuration WhatsApp Business Cloud API pour `BF-14`.
 - `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` : clés Web Push VAPID pour `BF-12` / `BF-13`.

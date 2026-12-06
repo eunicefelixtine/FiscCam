@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { getCurrentSession } from "@/lib/auth/session";
+import { requirePageSession } from "@/lib/auth/session";
 import { getMerchantBundle, listObligationsWithStatus } from "@/lib/store/repository";
 import { Disclaimer, PageHeader } from "@/components/ui";
 import { ObligationsPanel } from "@/components/obligations/obligations-panel";
@@ -28,8 +28,8 @@ export default async function ObligationsPage({
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
 
-  const sessionCtx = await getCurrentSession();
-  const merchantId = sessionCtx?.merchant?.id ?? "m1";
+  const sessionCtx = await requirePageSession(locale, `/${locale}/obligations`);
+  const merchantId = sessionCtx.merchant?.id ?? "m1";
 
   const [bundle, obligations] = await Promise.all([
     getMerchantBundle(merchantId),
@@ -49,7 +49,7 @@ export default async function ObligationsPage({
       <ObligationsPanel
         locale={locale}
         dict={dict}
-        effectiveRole={sessionCtx?.effectiveRole ?? "OWNER"}
+        effectiveRole={sessionCtx.effectiveRole}
         obligations={obligations}
         establishments={bundle?.establishments ?? []}
         defaultYear={new Date().getUTCFullYear()}

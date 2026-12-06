@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { requirePageSession } from "@/lib/auth/session";
 import { getActiveRuleSet } from "@/lib/store/repository";
 import { InvoiceForm } from "@/components/factures/invoice-form";
 import { PageHeader } from "@/components/ui";
@@ -25,6 +26,7 @@ export default async function NewInvoicePage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  await requirePageSession(locale, `/${locale}/factures/nouvelle`);
   const dict = getDictionary(locale);
   const rules = await getActiveRuleSet(new Date().getFullYear());
 

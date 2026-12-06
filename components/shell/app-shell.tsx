@@ -7,35 +7,73 @@ import { LocaleSwitcher } from "./locale-switcher";
 import { NavSection, type NavItem } from "./nav-link";
 import { SessionBadge, type SessionSummary } from "./session-badge";
 
-function navItems(locale: Locale, dict: Dictionary) {
+function navItems(
+  locale: Locale,
+  dict: Dictionary,
+  session: SessionSummary | null,
+) {
   const p = (path: string) => `/${locale}${path}`;
-  const space: NavItem[] = [
-    { href: p(""), label: dict.nav.home },
-    { href: p("/connexion"), label: dict.nav.connexion },
-    { href: p("/profil"), label: dict.nav.profil },
-    { href: p("/obligations"), label: dict.nav.obligations },
-    { href: p("/calendrier"), label: dict.nav.calendrier },
-    { href: p("/fiches"), label: dict.nav.fiches },
-  ];
-  const activity: NavItem[] = [
-    { href: p("/simulateur"), label: dict.nav.simulateur },
-    { href: p("/declaration"), label: dict.nav.declaration },
-    { href: p("/operations"), label: dict.nav.operations },
-    { href: p("/factures"), label: dict.nav.factures },
-    { href: p("/scan"), label: dict.nav.scan },
-  ];
-  const help: NavItem[] = [
-    { href: p("/aide"), label: dict.nav.aide },
-    { href: p("/assistant"), label: dict.nav.assistant },
-    { href: p("/annuaire"), label: dict.nav.annuaire },
-  ];
-  const admin: NavItem[] = [
-    { href: p("/admin/regles"), label: dict.nav.adminRules },
-    { href: p("/admin/comptes"), label: dict.nav.adminAccounts },
-    { href: p("/admin/messages"), label: dict.nav.adminMessages },
-    { href: p("/admin/supervision"), label: dict.nav.adminStats },
-  ];
-  return { space, activity, help, admin };
+
+  if (!session) {
+    return {
+      space: [
+        { href: p(""), label: dict.nav.home, exact: true },
+        { href: p("/connexion"), label: dict.nav.connexion },
+        { href: p("/fiches"), label: dict.nav.fiches },
+      ] as NavItem[],
+      activity: [{ href: p("/simulateur"), label: dict.nav.simulateur }] as NavItem[],
+      help: [
+        { href: p("/aide"), label: dict.nav.aide },
+        { href: p("/assistant"), label: dict.nav.assistant },
+        { href: p("/annuaire"), label: dict.nav.annuaire },
+      ] as NavItem[],
+      admin: [] as NavItem[],
+    };
+  }
+
+  if (session.role === "ADMIN") {
+    return {
+      space: [
+        { href: p(""), label: dict.nav.home, exact: true },
+        { href: p("/fiches"), label: dict.nav.fiches },
+      ] as NavItem[],
+      activity: [] as NavItem[],
+      help: [
+        { href: p("/aide"), label: dict.nav.aide },
+        { href: p("/assistant"), label: dict.nav.assistant },
+        { href: p("/annuaire"), label: dict.nav.annuaire },
+      ] as NavItem[],
+      admin: [
+        { href: p("/admin/regles"), label: dict.nav.adminRules },
+        { href: p("/admin/comptes"), label: dict.nav.adminAccounts },
+        { href: p("/admin/messages"), label: dict.nav.adminMessages },
+        { href: p("/admin/supervision"), label: dict.nav.adminStats },
+      ] as NavItem[],
+    };
+  }
+
+  return {
+    space: [
+      { href: p(""), label: dict.nav.home, exact: true },
+      { href: p("/profil"), label: dict.nav.profil },
+      { href: p("/obligations"), label: dict.nav.obligations },
+      { href: p("/calendrier"), label: dict.nav.calendrier },
+      { href: p("/fiches"), label: dict.nav.fiches },
+    ] as NavItem[],
+    activity: [
+      { href: p("/simulateur"), label: dict.nav.simulateur },
+      { href: p("/declaration"), label: dict.nav.declaration },
+      { href: p("/operations"), label: dict.nav.operations },
+      { href: p("/factures"), label: dict.nav.factures },
+      { href: p("/scan"), label: dict.nav.scan },
+    ] as NavItem[],
+    help: [
+      { href: p("/aide"), label: dict.nav.aide },
+      { href: p("/assistant"), label: dict.nav.assistant },
+      { href: p("/annuaire"), label: dict.nav.annuaire },
+    ] as NavItem[],
+    admin: [] as NavItem[],
+  };
 }
 
 export function AppShell({
@@ -49,7 +87,7 @@ export function AppShell({
   session?: SessionSummary | null;
   children: ReactNode;
 }) {
-  const { space, activity, help, admin } = navItems(locale, dict);
+  const { space, activity, help, admin } = navItems(locale, dict, session);
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr]">

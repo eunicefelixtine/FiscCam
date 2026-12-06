@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { getDictionary, getRegimeLabel } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/config";
+import { getCurrentSession } from "@/lib/auth/session";
 import { listRuleSets } from "@/lib/store/repository";
-import { Badge, Card, Disclaimer, PageHeader, SectionLink } from "@/components/ui";
+import { Badge, Card, Disclaimer, SectionLink } from "@/components/ui";
 import { formatDate } from "@/lib/domain/money";
 import { nextDeadline } from "@/lib/domain/tax";
 
@@ -12,24 +13,56 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) return null;
   const dict = getDictionary(locale);
-  const ruleSets = await listRuleSets();
+  const [ruleSets, sessionCtx] = await Promise.all([listRuleSets(), getCurrentSession()]);
   const active = ruleSets.filter((rules) => rules.status === "published")[0] ?? ruleSets[0];
 
+  const isAdmin = sessionCtx?.effectiveRole === "ADMIN";
+  const isSignedIn = Boolean(sessionCtx);
+
   const modules = [
-    {
-      title: dict.home.cardObligationsTitle,
-      text: dict.home.cardObligationsText,
-      href: `/${locale}/obligations`,
-      tone: "bg-primary-soft text-primary-dark",
-      mark: "✓",
-    },
-    {
-      title: dict.home.cardProfileTitle,
-      text: dict.home.cardProfileText,
-      href: `/${locale}/profil`,
-      tone: "bg-info-soft text-info",
-      mark: "☺",
-    },
+    ...(isSignedIn && !isAdmin
+      ? [
+          {
+            title: dict.home.cardObligationsTitle,
+            text: dict.home.cardObligationsText,
+            href: `/${locale}/obligations`,
+            tone: "bg-primary-soft text-primary-dark",
+            mark: "✓",
+          },
+          {
+            title: dict.home.cardProfileTitle,
+            text: dict.home.cardProfileText,
+            href: `/${locale}/profil`,
+            tone: "bg-info-soft text-info",
+            mark: "☺",
+          },
+          {
+            title: dict.home.cardOperationsTitle,
+            text: dict.home.cardOperationsText,
+            href: `/${locale}/operations`,
+            tone: "bg-accent-soft text-[#6b4f00]",
+            mark: "↕",
+          },
+          {
+            title: dict.home.cardInvoicesTitle,
+            text: dict.home.cardInvoicesText,
+            href: `/${locale}/factures`,
+            tone: "bg-info-soft text-info",
+            mark: "№",
+          },
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          {
+            title: dict.home.cardAdminTitle,
+            text: dict.home.cardAdminText,
+            href: `/${locale}/admin/comptes`,
+            tone: "bg-danger-soft text-danger",
+            mark: "⚙",
+          },
+        ]
+      : []),
     {
       title: dict.home.cardSimulateTitle,
       text: dict.home.cardSimulateText,
@@ -38,34 +71,24 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       mark: "%",
     },
     {
-      title: dict.home.cardOperationsTitle,
-      text: dict.home.cardOperationsText,
-      href: `/${locale}/operations`,
-      tone: "bg-accent-soft text-[#6b4f00]",
-      mark: "↕",
-    },
-    {
-      title: dict.home.cardInvoicesTitle,
-      text: dict.home.cardInvoicesText,
-      href: `/${locale}/factures`,
-      tone: "bg-info-soft text-info",
-      mark: "№",
-    },
-    {
       title: dict.home.cardHelpTitle,
       text: dict.home.cardHelpText,
       href: `/${locale}/fiches`,
       tone: "bg-canvas text-ink-soft",
       mark: "?",
     },
-    {
-      title: dict.home.cardAdminTitle,
-      text: dict.home.cardAdminText,
-      href: `/${locale}/admin/comptes`,
-      tone: "bg-danger-soft text-danger",
-      mark: "⚙",
-    },
   ];
+
+  const primaryCtaHref = !isSignedIn
+    ? `/${locale}/connexion`
+    : isAdmin
+      ? `/${locale}/admin/comptes`
+      : `/${locale}/obligations`;
+  const primaryCtaLabel = !isSignedIn
+    ? dict.auth.signIn
+    : isAdmin
+      ? dict.nav.adminAccounts
+      : dict.home.ctaGuide;
 
   return (
     <div className="space-y-8">
@@ -80,14 +103,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           {dict.home.subtitle}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href={`/${locale}/simulateur`} className="btn bg-white text-primary-dark hover:bg-white/90">
-            {dict.home.ctaSimulate}
+          <Link href={primaryCtaHref} className="btn bg-white text-primary-dark hover:bg-white/90">
+            {primaryCtaLabel}
           </Link>
           <Link
-            href={`/${locale}/obligations`}
+            href={`/${locale}/simulateur`}
             className="btn border border-white/30 text-white hover:bg-white/10"
           >
-            {dict.home.ctaGuide}
+            {dict.home.ctaSimulate}
           </Link>
         </div>
         <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-xs text-white/70">

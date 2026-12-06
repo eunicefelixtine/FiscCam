@@ -5,21 +5,20 @@ import { getCurrentSession } from "./session";
 /**
  * Identité d'acteur pour la journalisation d'audit et contrôle RBAC (BF-06, BF-42, BF-43).
  *
- * Conserve `getActor()` synchrone pour la compatibilité ascendante avec le lot
- * TSEFACK Klein, et expose `getSessionActor()` / `requireAdminSessionActor()`
- * branchés sur la session signée HttpOnly du lot FOKAM Wilfried.
+ * Par défaut, l'authentification stricte est activée (`FISCAM_ADMIN_AUTH !== "demo"`).
+ * Sans session valide, aucun accès administrateur ni fallback démo n'est accordé.
  */
 export function getActor(): string {
-  return process.env.FISCAM_ADMIN_ACTOR?.trim() || "admin@fiscam.cm (démo)";
+  return process.env.FISCAM_ADMIN_ACTOR?.trim() || "admin@fiscam.cm";
 }
 
 export function isAdminRoleEnforced(): boolean {
-  return process.env.FISCAM_ADMIN_AUTH === "enforced";
+  return process.env.FISCAM_ADMIN_AUTH !== "demo";
 }
 
 export interface SessionActorInfo {
   actor: string;
-  role: Role | "DEMO_ADMIN";
+  role: Role | null;
   userId: string | null;
   isEnforced: boolean;
 }
@@ -36,7 +35,7 @@ export async function getSessionActor(): Promise<SessionActorInfo> {
   }
   return {
     actor: getActor(),
-    role: "DEMO_ADMIN",
+    role: null,
     userId: null,
     isEnforced: isAdminRoleEnforced(),
   };
@@ -46,14 +45,11 @@ export async function requireAdminSessionActor(
   permission: Permission = "admin.rules",
 ): Promise<SessionActorInfo> {
   const info = await getSessionActor();
-  if (info.role === "DEMO_ADMIN") {
-    if (info.isEnforced) {
-      throw new AccessDeniedError(
-        permission,
-        "Connexion administrateur requise.",
-      );
-    }
-    return info;
+  if (!info.role) {
+    throw new AccessDeniedError(
+      permission,
+      "Connexion administrateur requise pour effectuer cette action.",
+    );
   }
   if (!hasPermission(info.role, permission)) {
     throw new AccessDeniedError(

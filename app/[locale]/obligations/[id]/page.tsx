@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary, getRegimeLabel } from "@/lib/i18n/dictionaries";
+import { requirePageSession } from "@/lib/auth/session";
 import { getObligationDetail } from "@/lib/store/repository";
 import { formatDate, formatMoney, formatPercent } from "@/lib/domain/money";
 import {
+  AccessDenied,
   Alert,
   Badge,
   Card,
@@ -44,9 +46,24 @@ export default async function ObligationDetailPage({
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const sessionCtx = await requirePageSession(locale, `/${locale}/obligations/${id}`);
   const detail = await getObligationDetail(id);
 
   if (!detail) notFound();
+
+  if (
+    sessionCtx.effectiveRole !== "ADMIN" &&
+    detail.obligation.merchantId !== sessionCtx.merchant?.id
+  ) {
+    return (
+      <AccessDenied
+        title={dict.accessDenied.title}
+        description={dict.accessDenied.description}
+        ctaHref={`/${locale}/obligations`}
+        ctaLabel={dict.accessDenied.cta}
+      />
+    );
+  }
 
   const { obligation, establishment, payments, reminders } = detail;
 

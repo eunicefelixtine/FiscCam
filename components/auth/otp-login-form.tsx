@@ -25,11 +25,13 @@ interface DemoAccountItem {
 export function OtpLoginForm({
   locale,
   dict,
+  nextPath = null,
   currentSession,
   demoAccounts,
 }: {
   locale: Locale;
   dict: Dictionary;
+  nextPath?: string | null;
   currentSession: { fullName: string; phone: string; role: Role } | null;
   demoAccounts: DemoAccountItem[];
 }) {
@@ -63,6 +65,16 @@ export function OtpLoginForm({
     });
   }
 
+  function resolveDestination(role: string): string {
+    if (nextPath) {
+      const isAdminPath = nextPath.includes("/admin");
+      if (!isAdminPath || role === "ADMIN") {
+        return nextPath;
+      }
+    }
+    return role === "ADMIN" ? `/${locale}/admin/comptes` : `/${locale}/profil`;
+  }
+
   function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -82,10 +94,10 @@ export function OtpLoginForm({
       }
       setSuccess(
         locale === "fr"
-          ? "Connexion réussie. Redirection vers votre profil…"
-          : "Signed in successfully. Redirecting to your profile…",
+          ? "Connexion réussie. Redirection…"
+          : "Signed in successfully. Redirecting…",
       );
-      router.push(`/${locale}/profil`);
+      router.push(resolveDestination(res.data.role));
       router.refresh();
     });
   }
@@ -98,9 +110,7 @@ export function OtpLoginForm({
         setError(res.message);
         return;
       }
-      router.push(
-        res.data.role === "ADMIN" ? `/${locale}/admin/comptes` : `/${locale}/profil`,
-      );
+      router.push(resolveDestination(res.data.role));
       router.refresh();
     });
   }

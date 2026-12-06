@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { getCurrentSession } from "@/lib/auth/session";
+import { requirePageSession } from "@/lib/auth/session";
 import { getMerchantBundle } from "@/lib/store/repository";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { ProfilePanel } from "@/components/profile/profile-panel";
@@ -28,8 +28,8 @@ export default async function ProfilPage({
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
 
-  const sessionCtx = await getCurrentSession();
-  const merchantId = sessionCtx?.merchant?.id ?? "m1";
+  const sessionCtx = await requirePageSession(locale, `/${locale}/profil`);
+  const merchantId = sessionCtx.merchant?.id ?? "m1";
   const bundle = await getMerchantBundle(merchantId);
 
   if (!bundle) {
@@ -51,9 +51,9 @@ export default async function ProfilPage({
       <ProfilePanel
         locale={locale}
         dict={dict}
-        effectiveRole={sessionCtx?.effectiveRole ?? "OWNER"}
+        effectiveRole={sessionCtx.effectiveRole}
         merchant={bundle.merchant}
-        owner={sessionCtx?.user ?? bundle.owner}
+        owner={sessionCtx.user}
         establishments={bundle.establishments}
         memberships={bundle.memberships}
         history={bundle.history}

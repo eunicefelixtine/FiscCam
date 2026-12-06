@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { getSessionActor, isAdminRoleEnforced } from "@/lib/auth/actor";
-import { hasPermission } from "@/lib/domain/accounts";
+import { checkAdminPageAccess } from "@/lib/auth/session";
 import { listAccounts, listAuditLogs } from "@/lib/store/repository";
-import { AccessDenied, Alert, PageHeader } from "@/components/ui";
+import { AccessDenied, PageHeader } from "@/components/ui";
 import { AccountsPanel } from "@/components/admin/accounts-panel";
 
 export const dynamic = "force-dynamic";
@@ -29,18 +28,19 @@ export default async function AdminAccountsPage({
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
 
-  const actorInfo = await getSessionActor();
-  const denied =
-    (actorInfo.role === "DEMO_ADMIN" && actorInfo.isEnforced) ||
-    (actorInfo.role !== "DEMO_ADMIN" && !hasPermission(actorInfo.role, "admin.users"));
+  const { allowed } = await checkAdminPageAccess(
+    locale,
+    "admin.users",
+    `/${locale}/admin/comptes`,
+  );
 
-  if (denied) {
+  if (!allowed) {
     return (
       <AccessDenied
         title={dict.accessDenied.title}
         description={dict.accessDenied.description}
-        ctaHref={`/${locale}/connexion`}
-        ctaLabel={dict.auth.signIn}
+        ctaHref={`/${locale}/profil`}
+        ctaLabel={dict.accessDenied.cta}
       />
     );
   }
@@ -55,15 +55,6 @@ export default async function AdminAccountsPage({
         title={dict.adminAccounts.title}
         subtitle={dict.adminAccounts.subtitle}
       />
-      {!isAdminRoleEnforced() && actorInfo.role === "DEMO_ADMIN" ? (
-        <div className="mb-5">
-          <Alert tone="warning" title={dict.adminRules.actor}>
-            {locale === "fr"
-              ? `Mode démonstration : les actions sont journalisées sous « ${actorInfo.actor} ».`
-              : `Demo mode: actions are logged as “${actorInfo.actor}”.`}
-          </Alert>
-        </div>
-      ) : null}
       <AccountsPanel locale={locale} dict={dict} accounts={accounts} auditLogs={userLogs} />
     </>
   );

@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { checkAdminPageAccess } from "@/lib/auth/session";
 import { getRuleSet } from "@/lib/store/repository";
 import { formatDate } from "@/lib/domain/money";
-import { Badge, PageHeader } from "@/components/ui";
+import { AccessDenied, Badge, PageHeader } from "@/components/ui";
 import { RuleEditor } from "@/components/admin/rule-editor";
 import { RuleActions } from "@/components/admin/rule-actions";
 
@@ -29,6 +30,21 @@ export default async function RuleEditorPage({
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const { allowed } = await checkAdminPageAccess(
+    locale,
+    "admin.rules",
+    `/${locale}/admin/regles/${id}`,
+  );
+  if (!allowed) {
+    return (
+      <AccessDenied
+        title={dict.accessDenied.title}
+        description={dict.accessDenied.description}
+        ctaHref={`/${locale}/profil`}
+        ctaLabel={dict.accessDenied.cta}
+      />
+    );
+  }
   const rule = await getRuleSet(id);
   if (!rule) notFound();
 

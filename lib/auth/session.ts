@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { signCookieToken, verifyCookieToken, hashSessionToken } from "./crypto";
 import { getSessionContextByTokenHash, type SessionContext } from "@/lib/store/repository";
-import { AccessDeniedError, assertPermission, type Permission } from "@/lib/domain/accounts";
+import { AccessDeniedError, assertPermission, hasPermission, type Permission } from "@/lib/domain/accounts";
+import type { Locale } from "@/lib/i18n/config";
 
 export const SESSION_COOKIE_NAME = "fiscam_session";
 
@@ -62,11 +64,63 @@ export async function getActiveTokenHash(): Promise<string | null> {
   }
 }
 
+/** Valide un paramètre `next` pour empêcher toute redirection ouverte. */
+export function sanitizeNextPath(locale: Locale, next?: string | null): string | null {
+  if (!next) return null;
+  const trimmed = next.trim();
+  if (!trimmed.startsWith(`/${locale}/`) || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return null;
+  }
+  return trimmed;
+}
+
 /**
- * Résout le contexte commerçant actif : session authentifiée si présente,
- * sinon compte propriétaire de démonstration (`m1` / `u1`) lorsque le mode
- * démo est actif. Vérifie les permissions RBAC si une session existe ou si
- * `FISCAM_ADMIN_AUTH === "enforced"`.
+ * Exige une session authentifiée sur une page serveur privée, sinon redirige vers `/[locale]/connexion`.
+ */
+export async function requirePageSession(
+  locale: Locale,
+  nextPath?: string,
+): Promise<SessionContext> {
+  const sessionCtx = await getCurrentSession();
+  if (!sessionCtx) {
+    const safeNext = sanitizeNextPath(locale, nextPath);
+    const qs = safeNext ? `?next=${encodeURIComponent(safeNext)}` : "";
+    redirect(`/${locale}/connexion${qs}`);
+  }
+  return sessionCtx;
+}
+
+/**
+ * Exige une session authentifiée et vérifie la permission back-office sur les pages `/admin/*`.
+ */
+export async function checkAdminPageAccess(
+  locale: Locale,
+  permission: Permission,
+  nextPath?: string,
+): Promise<{ allowed: boolean; sessionCtx: SessionContext }> {
+  const sessionCtx = await requirePageSession(locale, nextPath);
+  return {
+    allowed: hasPermission(sessionCtx.effectiveRole, permission),
+    sessionCtx,
+  };
+}
+
+/**
+ * Exige une session authentifiée (tous rôles actifs) pour les Server Actions métier.
+ */
+export async function requireAuthenticatedSession(): Promise<SessionContext> {
+  const sessionCtx = await getCurrentSession();
+  if (!sessionCtx) {
+    throw new AccessDeniedError(
+      "obligations.read",
+      "Connexion requise pour effectuer cette action.",
+    );
+  }
+  return sessionCtx;
+}
+
+/**
+ * Résout le contexte commerçant actif à partir de la session authentifiée et vérifie la permission RBAC.
  */
 export async function resolveMerchantActionContext(
   requiredPermission: Permission,
@@ -75,32 +129,19 @@ export async function resolveMerchantActionContext(
   userId: string;
   merchantId: string;
   establishmentId?: string;
-  isDemoFallback: boolean;
 }> {
   const sessionCtx = await getCurrentSession();
-  if (sessionCtx) {
-    assertPermission(sessionCtx.effectiveRole, requiredPermission);
-    return {
-      actor: `${sessionCtx.user.fullName} (${sessionCtx.user.phone})`,
-      userId: sessionCtx.user.id,
-      merchantId: sessionCtx.merchant?.id ?? "m1",
-      establishmentId: sessionCtx.session.activeEstablishmentId,
-      isDemoFallback: false,
-    };
-  }
-
-  if (process.env.FISCAM_ADMIN_AUTH === "enforced") {
+  if (!sessionCtx) {
     throw new AccessDeniedError(
       requiredPermission,
-      "Authentification requise pour effectuer cette action.",
+      "Connexion requise pour effectuer cette action.",
     );
   }
-
+  assertPermission(sessionCtx.effectiveRole, requiredPermission);
   return {
-    actor: "Amadou Foka (démo)",
-    userId: "u1",
-    merchantId: "m1",
-    establishmentId: "est-1",
-    isDemoFallback: true,
+    actor: `${sessionCtx.user.fullName} (${sessionCtx.user.phone})`,
+    userId: sessionCtx.user.id,
+    merchantId: sessionCtx.merchant?.id ?? "m1",
+    establishmentId: sessionCtx.session.activeEstablishmentId,
   };
 }
