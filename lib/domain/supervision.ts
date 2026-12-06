@@ -20,6 +20,12 @@ export interface SupervisionPayment {
   id: string;
   amount: number;
   date: string;
+  /** Contrat d'intégration avec les lots FOKAM Wilfried (obligations) & SEUMEGNE Arielle (paiements). */
+  obligationId?: string;
+  establishmentId?: string;
+  merchantId?: string;
+  method?: string;
+  reference?: string;
 }
 
 export interface SupervisionInput {

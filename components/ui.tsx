@@ -155,3 +155,33 @@ export function SectionLink({ href, children }: { href: string; children: ReactN
     </Link>
   );
 }
+
+export function AccessDenied({
+  title,
+  description,
+  ctaHref,
+  ctaLabel,
+}: {
+  title: ReactNode;
+  description: ReactNode;
+  ctaHref: string;
+  ctaLabel: ReactNode;
+}) {
+  return (
+    <Card className="card-pad mx-auto max-w-xl text-center">
+      <div
+        className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-danger-soft text-lg font-bold text-danger"
+        aria-hidden
+      >
+        !
+      </div>
+      <h1 className="text-xl font-semibold text-ink">{title}</h1>
+      <p className="mt-2 text-sm text-muted">{description}</p>
+      <div className="mt-5 flex justify-center">
+        <Link href={ctaHref} className="btn-primary">
+          {ctaLabel}
+        </Link>
+      </div>
+    </Card>
+  );
+}

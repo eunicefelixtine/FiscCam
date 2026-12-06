@@ -2,28 +2,64 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type {
+  AccountUser,
   AuditLog,
+  BroadcastMessage,
+  Establishment,
   ExpenseOperation,
   Invoice,
+  MerchantMembership,
+  MerchantProfile,
+  ObligationWithStatus,
+  OtpChallenge,
+  ProfileChangeRecord,
+  ReminderDispatchRecord,
+  ReminderPreferences,
   SaleOperation,
+  TaxObligation,
   TaxRuleSet,
+  UserNotification,
+  UserSession,
+  UserStatus,
 } from "@/lib/domain/types";
-import { buildInvoice, nextInvoiceNumber } from "@/lib/domain/operations";
+import { buildInvoice, getCategory, nextInvoiceNumber } from "@/lib/domain/operations";
 import { pickRuleSetForYear } from "@/lib/domain/tax";
 import { computeSupervisionMetrics, type SupervisionMetrics } from "@/lib/domain/supervision";
+import { computeProfileDiff } from "@/lib/domain/accounts";
+import {
+  generateAnnualObligations,
+  recomputeObligationStatus,
+} from "@/lib/domain/obligations";
+import { computeDueReminderCandidates, resolveBroadcastRecipients } from "@/lib/domain/reminders";
+import {
+  generateOtpCode,
+  generateSalt,
+  generateSessionToken,
+  hashOtp,
+  hashSessionToken,
+  verifyOtpHash,
+} from "@/lib/auth/crypto";
+import { dispatchNotification, isSmsSandboxMode } from "@/lib/notifications/providers";
 import { createSeedDatabase, type FiscalDatabase } from "@/lib/data/demo";
-import type { ExpenseInput, InvoiceInput, RuleSetInput, SaleInput } from "@/lib/validation";
-import { getCategory } from "@/lib/domain/operations";
+import type {
+  BroadcastInput,
+  EstablishmentInput,
+  ExpenseInput,
+  InvoiceInput,
+  ManualObligationInput,
+  MembershipInviteInput,
+  MerchantProfileInput,
+  ReminderPreferencesInput,
+  RuleSetInput,
+  SaleInput,
+} from "@/lib/validation";
 
 /**
- * Persistance locale du lot TSEFACK Klein.
+ * Persistance locale (socle TSEFACK Klein + lot FOKAM Wilfried).
  *
- * Le stockage est un fichier JSON versionné dans `.data/` (non commité). Cette
- * implémentation permet de livrer et de tester le lot sans dépendre de
- * PostgreSQL, tout en respectant le contrat de données décrit dans
- * `prisma/schema.prisma` pour l'intégration finale (NZEUTEM Eunice).
- * Remplacer ce module par un adaptateur Prisma ne change pas l'interface
- * exposée aux Server Actions.
+ * Le stockage est un fichier JSON dans `.data/fiscam.json` (non commité).
+ * Chaque écriture respecte le contrat de données cible dans `prisma/schema.prisma`
+ * pour l'intégration PostgreSQL finale (NZEUTEM Eunice).
  */
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -43,13 +79,29 @@ async function ensureFile(): Promise<void> {
 async function read(): Promise<FiscalDatabase> {
   await ensureFile();
   const raw = await fs.readFile(DATA_FILE, "utf8");
-  const parsed = JSON.parse(raw) as FiscalDatabase;
-  // Tolérance pour les bases créées avant l'ajout des référentiels de supervision.
-  parsed.users ??= [];
-  parsed.reminders ??= [];
-  parsed.payments ??= [];
-  parsed.auditLogs ??= [];
-  return parsed;
+  const parsed = JSON.parse(raw) as Partial<FiscalDatabase>;
+  const fallback = createSeedDatabase();
+  // Tolérance pour les bases créées avant l'ajout du lot FOKAM Wilfried.
+  parsed.ruleSets ??= fallback.ruleSets;
+  parsed.sales ??= fallback.sales;
+  parsed.expenses ??= fallback.expenses;
+  parsed.invoices ??= fallback.invoices;
+  parsed.users ??= fallback.users;
+  parsed.reminders ??= fallback.reminders;
+  parsed.payments ??= fallback.payments;
+  parsed.auditLogs ??= fallback.auditLogs;
+  parsed.accounts ??= fallback.accounts;
+  parsed.otpChallenges ??= [];
+  parsed.sessions ??= [];
+  parsed.merchants ??= fallback.merchants;
+  parsed.establishments ??= fallback.establishments;
+  parsed.memberships ??= fallback.memberships;
+  parsed.profileHistory ??= fallback.profileHistory;
+  parsed.obligations ??= fallback.obligations;
+  parsed.reminderLogs ??= fallback.reminderLogs;
+  parsed.broadcasts ??= fallback.broadcasts;
+  parsed.notifications ??= fallback.notifications;
+  return parsed as FiscalDatabase;
 }
 
 export async function readDb(): Promise<FiscalDatabase> {
@@ -87,6 +139,18 @@ function audit(
   };
   db.auditLogs.unshift(log);
   return log;
+}
+
+/** Synchronise le référentiel de lecture supervision (BF-44) depuis `accounts`. */
+function syncSupervisionUsers(db: FiscalDatabase): void {
+  db.users = db.accounts.map((acc) => ({
+    id: acc.id,
+    phone: acc.phone,
+    city: acc.city,
+    regime: acc.regime,
+    status: acc.status,
+    createdAt: acc.createdAt,
+  }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -392,4 +456,1083 @@ export async function getSupervisionMetrics(): Promise<SupervisionMetrics> {
     ],
     invoices: db.invoices.map((invoice) => ({ totalTTC: invoice.totalTTC, date: invoice.date })),
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Authentification OTP & Sessions (BF-01, BF-04, BF-06)               */
+/* ------------------------------------------------------------------ */
+
+export async function requestOtpChallenge(
+  phone: string,
+  now = new Date(),
+): Promise<{
+  challengeId: string;
+  expiresAt: string;
+  sandboxCode?: string;
+  isNewUser: boolean;
+}> {
+  const code = generateOtpCode();
+  const salt = generateSalt();
+  const codeHash = hashOtp(code, salt);
+  const expiresAt = new Date(now.getTime() + 5 * 60 * 1000).toISOString();
+
+  const result = await mutate((db) => {
+    const existingAccount = db.accounts.find((acc) => acc.phone === phone);
+    if (existingAccount?.status === "suspended") {
+      throw new Error(
+        "Ce compte est suspendu. Contactez un administrateur FiscCam.",
+      );
+    }
+    // Invalider les anciens challenges non consommés pour ce numéro.
+    for (const ch of db.otpChallenges) {
+      if (ch.phone === phone && !ch.consumedAt) {
+        ch.consumedAt = now.toISOString();
+      }
+    }
+    const challenge: OtpChallenge = {
+      id: `otp-${randomUUID()}`,
+      phone,
+      codeHash,
+      salt,
+      expiresAt,
+      attempts: 0,
+      maxAttempts: 5,
+      createdAt: now.toISOString(),
+    };
+    db.otpChallenges.unshift(challenge);
+    return {
+      challengeId: challenge.id,
+      isNewUser: !existingAccount,
+    };
+  });
+
+  await dispatchNotification({
+    to: phone,
+    channel: "sms",
+    title: "FiscCam OTP",
+    body: `Votre code de connexion FiscCam est ${code} (valable 5 minutes).`,
+  });
+
+  return {
+    challengeId: result.challengeId,
+    expiresAt,
+    sandboxCode: isSmsSandboxMode() ? code : undefined,
+    isNewUser: result.isNewUser,
+  };
+}
+
+function createDefaultMerchantForUser(
+  db: FiscalDatabase,
+  user: AccountUser,
+  nowIso: string,
+): { merchant: MerchantProfile; establishment: Establishment } {
+  const merchantId = `m-${randomUUID().slice(0, 8)}`;
+  const merchant: MerchantProfile = {
+    id: merchantId,
+    ownerUserId: user.id,
+    name: user.fullName || `Commerce ${user.phone}`,
+    niu: `P${String(Math.floor(100000000000 + Math.random() * 899999999999))}A`,
+    activity: "Commerce général",
+    city: user.city || "Douala",
+    taxOffice: `CDI ${user.city || "Douala"}`,
+    regime: user.regime,
+    estimatedAnnualTurnover: 3_500_000,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  const establishment: Establishment = {
+    id: `est-${randomUUID().slice(0, 8)}`,
+    merchantId,
+    name: "Établissement principal",
+    code: "PR-01",
+    activity: merchant.activity,
+    city: merchant.city,
+    taxOffice: merchant.taxOffice,
+    isPrimary: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  db.merchants.push(merchant);
+  db.establishments.push(establishment);
+  db.memberships.push({
+    id: `mem-${randomUUID().slice(0, 8)}`,
+    merchantId,
+    userId: user.id,
+    role: "OWNER",
+    invitedBy: "self",
+    status: "active",
+    createdAt: nowIso,
+  });
+  user.merchantId = merchantId;
+  return { merchant, establishment };
+}
+
+export async function verifyOtpAndCreateSession(
+  input: { phone: string; code: string; fullName?: string; city?: string },
+  now = new Date(),
+): Promise<{
+  rawToken: string;
+  session: UserSession;
+  user: AccountUser;
+  isNewUser: boolean;
+}> {
+  const rawToken = generateSessionToken();
+  const tokenHash = hashSessionToken(rawToken);
+  const nowIso = now.toISOString();
+
+  const outcome = await mutate(
+    (
+      db,
+    ):
+      | { ok: true; data: { rawToken: string; session: UserSession; user: AccountUser; isNewUser: boolean } }
+      | { ok: false; errorMessage: string } => {
+      const challenge = db.otpChallenges.find(
+        (ch) => ch.phone === input.phone && !ch.consumedAt,
+      );
+      if (!challenge) {
+        return {
+          ok: false,
+          errorMessage: "Aucun code OTP actif pour ce numéro. Demandez un nouveau code.",
+        };
+      }
+      if (challenge.attempts >= challenge.maxAttempts) {
+        return {
+          ok: false,
+          errorMessage: "Nombre maximal de tentatives dépassé. Demandez un nouveau code.",
+        };
+      }
+      if (now.getTime() > new Date(challenge.expiresAt).getTime()) {
+        challenge.consumedAt = nowIso;
+        return {
+          ok: false,
+          errorMessage: "Code OTP expiré. Demandez un nouveau code.",
+        };
+      }
+      challenge.attempts += 1;
+      if (!verifyOtpHash(input.code, challenge.salt, challenge.codeHash)) {
+        return { ok: false, errorMessage: "Code OTP incorrect." };
+      }
+      challenge.consumedAt = nowIso;
+
+      let user = db.accounts.find((acc) => acc.phone === input.phone);
+      let isNewUser = false;
+      if (!user) {
+        isNewUser = true;
+        user = {
+          id: `u-${randomUUID().slice(0, 8)}`,
+          phone: input.phone,
+          fullName: input.fullName?.trim() || "Nouveau commerçant",
+          role: "OWNER",
+          locale: "fr",
+          status: "active",
+          city: input.city?.trim() || "Douala",
+          regime: "IGS",
+          reminderPreferences: { sms: true, push: true, whatsapp: false },
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        createDefaultMerchantForUser(db, user, nowIso);
+        db.accounts.push(user);
+        syncSupervisionUsers(db);
+        audit(
+          db,
+          user.phone,
+          "auth.register",
+          "User",
+          user.id,
+          `Inscription OTP du compte ${user.phone}.`,
+        );
+      } else if (user.status === "suspended") {
+        return {
+          ok: false,
+          errorMessage: "Ce compte est suspendu. Contactez un administrateur.",
+        };
+      } else {
+        audit(db, user.phone, "auth.login", "User", user.id, `Connexion OTP de ${user.phone}.`);
+      }
+
+      const membership = db.memberships.find(
+        (m) => m.userId === user!.id && m.status === "active",
+      );
+      const activeMerchantId = user.merchantId ?? membership?.merchantId;
+      const primaryEst =
+        db.establishments.find(
+          (est) => est.merchantId === activeMerchantId && est.isPrimary,
+        ) ?? db.establishments.find((est) => est.merchantId === activeMerchantId);
+
+      const session: UserSession = {
+        id: `sess-${randomUUID()}`,
+        userId: user.id,
+        tokenHash,
+        activeMerchantId,
+        activeEstablishmentId: primaryEst?.id,
+        createdAt: nowIso,
+        expiresAt: new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString(),
+      };
+      db.sessions.unshift(session);
+
+      return { ok: true, data: { rawToken, session, user, isNewUser } };
+    },
+  );
+
+  if (!outcome.ok) {
+    throw new Error(outcome.errorMessage);
+  }
+  return outcome.data;
+}
+
+export async function loginDemoAccount(
+  userId: string,
+  now = new Date(),
+): Promise<{ rawToken: string; session: UserSession; user: AccountUser }> {
+  const rawToken = generateSessionToken();
+  const tokenHash = hashSessionToken(rawToken);
+  const nowIso = now.toISOString();
+
+  return mutate((db) => {
+    const user = db.accounts.find((acc) => acc.id === userId);
+    if (!user) throw new Error("Compte introuvable.");
+    if (user.status === "suspended") {
+      throw new Error("Ce compte est suspendu.");
+    }
+    const membership = db.memberships.find(
+      (m) => m.userId === user.id && m.status === "active",
+    );
+    const activeMerchantId = user.merchantId ?? membership?.merchantId;
+    const primaryEst =
+      db.establishments.find((est) => est.merchantId === activeMerchantId && est.isPrimary) ??
+      db.establishments.find((est) => est.merchantId === activeMerchantId);
+
+    const session: UserSession = {
+      id: `sess-${randomUUID()}`,
+      userId: user.id,
+      tokenHash,
+      activeMerchantId,
+      activeEstablishmentId: primaryEst?.id,
+      createdAt: nowIso,
+      expiresAt: new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString(),
+    };
+    db.sessions.unshift(session);
+    audit(db, user.phone, "auth.demo_login", "User", user.id, `Connexion démo (${user.role}).`);
+    return { rawToken, session, user };
+  });
+}
+
+export interface SessionContext {
+  session: UserSession;
+  user: AccountUser;
+  merchant: MerchantProfile | null;
+  membership: MerchantMembership | null;
+  establishments: Establishment[];
+  effectiveRole: AccountUser["role"];
+}
+
+export async function getSessionContextByTokenHash(
+  tokenHash: string,
+  now = new Date(),
+): Promise<SessionContext | null> {
+  const db = await read();
+  const session = db.sessions.find((s) => s.tokenHash === tokenHash);
+  if (!session || session.revokedAt) return null;
+  if (now.getTime() > new Date(session.expiresAt).getTime()) return null;
+
+  const user = db.accounts.find((acc) => acc.id === session.userId);
+  if (!user || user.status === "suspended") return null;
+
+  const membership =
+    db.memberships.find(
+      (m) =>
+        m.userId === user.id &&
+        m.status === "active" &&
+        (!session.activeMerchantId || m.merchantId === session.activeMerchantId),
+    ) ?? null;
+
+  const merchantId = session.activeMerchantId ?? user.merchantId ?? membership?.merchantId;
+  const merchant = db.merchants.find((m) => m.id === merchantId) ?? null;
+  const establishments = merchant
+    ? db.establishments.filter((est) => est.merchantId === merchant.id)
+    : [];
+
+  const effectiveRole =
+    user.role === "ADMIN" ? "ADMIN" : membership?.role ?? user.role;
+
+  return {
+    session,
+    user,
+    merchant,
+    membership,
+    establishments,
+    effectiveRole,
+  };
+}
+
+export async function revokeSession(tokenHash: string): Promise<void> {
+  await mutate((db) => {
+    const session = db.sessions.find((s) => s.tokenHash === tokenHash);
+    if (session && !session.revokedAt) {
+      session.revokedAt = new Date().toISOString();
+      const user = db.accounts.find((u) => u.id === session.userId);
+      audit(
+        db,
+        user?.phone ?? session.userId,
+        "auth.logout",
+        "UserSession",
+        session.id,
+        "Déconnexion sécurisée et révocation de session.",
+      );
+    }
+  });
+}
+
+export async function switchSessionEstablishment(
+  tokenHash: string,
+  establishmentId: string,
+): Promise<void> {
+  await mutate((db) => {
+    const session = db.sessions.find((s) => s.tokenHash === tokenHash && !s.revokedAt);
+    if (!session) throw new Error("Session expirée ou révoquée.");
+    const est = db.establishments.find(
+      (item) => item.id === establishmentId && item.merchantId === session.activeMerchantId,
+    );
+    if (!est) throw new Error("Établissement introuvable.");
+    session.activeEstablishmentId = est.id;
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Profil commerçant, établissements, équipe, préférences (BF-02..14)  */
+/* ------------------------------------------------------------------ */
+
+export interface MerchantBundle {
+  merchant: MerchantProfile;
+  owner: AccountUser;
+  establishments: Establishment[];
+  memberships: (MerchantMembership & { user: AccountUser })[];
+  history: ProfileChangeRecord[];
+}
+
+export async function getMerchantBundle(merchantId = "m1"): Promise<MerchantBundle | null> {
+  const db = await read();
+  const merchant =
+    db.merchants.find((m) => m.id === merchantId) ?? db.merchants[0] ?? null;
+  if (!merchant) return null;
+  const owner =
+    db.accounts.find((acc) => acc.id === merchant.ownerUserId) ?? db.accounts[0];
+  const establishments = db.establishments.filter((est) => est.merchantId === merchant.id);
+  const memberships = db.memberships
+    .filter((m) => m.merchantId === merchant.id)
+    .map((m) => {
+      const user = db.accounts.find((acc) => acc.id === m.userId);
+      return user ? { ...m, user } : null;
+    })
+    .filter((item): item is MerchantMembership & { user: AccountUser } => item !== null);
+  const history = db.profileHistory
+    .filter((h) => h.merchantId === merchant.id)
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+
+  return { merchant, owner, establishments, memberships, history };
+}
+
+export async function updateMerchantProfile(
+  merchantId: string,
+  input: MerchantProfileInput,
+  actor: string,
+): Promise<{ merchant: MerchantProfile; changedCount: number }> {
+  return mutate((db) => {
+    const merchant = db.merchants.find((m) => m.id === merchantId);
+    if (!merchant) throw new Error("Profil commerçant introuvable.");
+
+    const duplicateNiu = db.merchants.find(
+      (m) => m.id !== merchantId && m.niu.toUpperCase() === input.niu.toUpperCase(),
+    );
+    if (duplicateNiu) {
+      throw new Error(`Le NIU ${input.niu} est déjà attribué à un autre commerçant.`);
+    }
+
+    const diff = computeProfileDiff(merchant, input);
+    const changedKeys = Object.keys(diff);
+    const nowIso = new Date().toISOString();
+
+    Object.assign(merchant, input, { updatedAt: nowIso });
+
+    const owner = db.accounts.find((acc) => acc.id === merchant.ownerUserId);
+    if (owner) {
+      owner.city = input.city;
+      owner.regime = input.regime;
+      owner.updatedAt = nowIso;
+      syncSupervisionUsers(db);
+    }
+
+    if (changedKeys.length > 0) {
+      db.profileHistory.unshift({
+        id: `ph-${randomUUID()}`,
+        merchantId: merchant.id,
+        actor,
+        changedFields: diff,
+        createdAt: nowIso,
+      });
+      audit(
+        db,
+        actor,
+        "profile.update",
+        "Merchant",
+        merchant.id,
+        `Modification du profil (${changedKeys.join(", ")}).`,
+      );
+    }
+
+    return { merchant, changedCount: changedKeys.length };
+  });
+}
+
+export async function createEstablishment(
+  merchantId: string,
+  input: EstablishmentInput,
+  actor: string,
+): Promise<Establishment> {
+  return mutate((db) => {
+    const merchant = db.merchants.find((m) => m.id === merchantId);
+    if (!merchant) throw new Error("Commerçant introuvable.");
+    const nowIso = new Date().toISOString();
+    if (input.isPrimary) {
+      for (const est of db.establishments) {
+        if (est.merchantId === merchantId) est.isPrimary = false;
+      }
+    }
+    const est: Establishment = {
+      id: `est-${randomUUID().slice(0, 8)}`,
+      merchantId,
+      name: input.name,
+      code: input.code || undefined,
+      activity: input.activity,
+      city: input.city,
+      taxOffice: input.taxOffice,
+      address: input.address || undefined,
+      isPrimary: input.isPrimary,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    db.establishments.push(est);
+    audit(
+      db,
+      actor,
+      "establishment.create",
+      "Establishment",
+      est.id,
+      `Ajout de l'établissement « ${est.name} » (${est.city}).`,
+    );
+    return est;
+  });
+}
+
+export async function deleteEstablishment(
+  merchantId: string,
+  establishmentId: string,
+  actor: string,
+): Promise<void> {
+  await mutate((db) => {
+    const est = db.establishments.find(
+      (item) => item.id === establishmentId && item.merchantId === merchantId,
+    );
+    if (!est) throw new Error("Établissement introuvable.");
+    if (est.isPrimary) {
+      throw new Error("Impossible de supprimer l'établissement principal.");
+    }
+    const hasObligations = db.obligations.some((o) => o.establishmentId === establishmentId);
+    if (hasObligations) {
+      throw new Error(
+        "Cet établissement porte déjà des obligations fiscales : archivez-les ou conservez l'historique.",
+      );
+    }
+    db.establishments = db.establishments.filter((item) => item.id !== establishmentId);
+    audit(
+      db,
+      actor,
+      "establishment.delete",
+      "Establishment",
+      establishmentId,
+      `Suppression de l'établissement « ${est.name} ».`,
+    );
+  });
+}
+
+export async function inviteMerchantMember(
+  merchantId: string,
+  input: MembershipInviteInput,
+  actor: string,
+): Promise<MerchantMembership & { user: AccountUser }> {
+  return mutate((db) => {
+    const merchant = db.merchants.find((m) => m.id === merchantId);
+    if (!merchant) throw new Error("Commerçant introuvable.");
+    const nowIso = new Date().toISOString();
+
+    let user = db.accounts.find((acc) => acc.phone === input.phone);
+    if (!user) {
+      user = {
+        id: `u-${randomUUID().slice(0, 8)}`,
+        phone: input.phone,
+        fullName: input.fullName,
+        role: input.role,
+        locale: "fr",
+        status: "active",
+        city: merchant.city,
+        regime: merchant.regime,
+        merchantId,
+        reminderPreferences: { sms: true, push: true, whatsapp: false },
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      db.accounts.push(user);
+      syncSupervisionUsers(db);
+    }
+
+    const existing = db.memberships.find(
+      (m) => m.merchantId === merchantId && m.userId === user!.id,
+    );
+    if (existing) {
+      existing.role = input.role;
+      existing.status = "active";
+      audit(
+        db,
+        actor,
+        "team.update",
+        "MerchantMembership",
+        existing.id,
+        `Mise à jour du rôle de ${user.phone} -> ${input.role}.`,
+      );
+      return { ...existing, user };
+    }
+
+    const membership: MerchantMembership = {
+      id: `mem-${randomUUID().slice(0, 8)}`,
+      merchantId,
+      userId: user.id,
+      role: input.role,
+      invitedBy: actor,
+      status: "active",
+      createdAt: nowIso,
+    };
+    db.memberships.push(membership);
+    audit(
+      db,
+      actor,
+      "team.invite",
+      "MerchantMembership",
+      membership.id,
+      `Ajout de ${user.fullName} (${user.phone}) en tant que ${input.role}.`,
+    );
+    return { ...membership, user };
+  });
+}
+
+export async function revokeMerchantMember(
+  merchantId: string,
+  membershipId: string,
+  actor: string,
+): Promise<void> {
+  await mutate((db) => {
+    const membership = db.memberships.find(
+      (m) => m.id === membershipId && m.merchantId === merchantId,
+    );
+    if (!membership) throw new Error("Membre introuvable.");
+    const merchant = db.merchants.find((m) => m.id === merchantId);
+    if (merchant && membership.userId === merchant.ownerUserId) {
+      throw new Error("Impossible de révoquer le propriétaire principal.");
+    }
+    membership.status = "revoked";
+    for (const s of db.sessions) {
+      if (s.userId === membership.userId && s.activeMerchantId === merchantId && !s.revokedAt) {
+        s.revokedAt = new Date().toISOString();
+      }
+    }
+    audit(
+      db,
+      actor,
+      "team.revoke",
+      "MerchantMembership",
+      membershipId,
+      `Révocation de l'accès pour l'utilisateur ${membership.userId}.`,
+    );
+  });
+}
+
+export async function updateReminderPreferences(
+  userId: string,
+  prefs: ReminderPreferencesInput,
+  actor: string,
+): Promise<ReminderPreferences> {
+  return mutate((db) => {
+    const user = db.accounts.find((acc) => acc.id === userId);
+    if (!user) throw new Error("Utilisateur introuvable.");
+    user.reminderPreferences = {
+      ...user.reminderPreferences,
+      sms: prefs.sms,
+      push: prefs.push,
+      whatsapp: prefs.whatsapp,
+      whatsappPhone: prefs.whatsappPhone || user.phone,
+      quietHoursStart: prefs.quietHoursStart || undefined,
+      quietHoursEnd: prefs.quietHoursEnd || undefined,
+    };
+    user.updatedAt = new Date().toISOString();
+    audit(
+      db,
+      actor,
+      "reminders.preferences",
+      "User",
+      user.id,
+      `Préférences rappels : SMS=${prefs.sms}, Push=${prefs.push}, WhatsApp=${prefs.whatsapp}.`,
+    );
+    return user.reminderPreferences;
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Obligations fiscales & pénalités (BF-07 à BF-09, BF-11, BF-15)      */
+/* ------------------------------------------------------------------ */
+
+function computePaidMap(db: FiscalDatabase): Map<string, number> {
+  const paidByObligation = new Map<string, number>();
+  for (const p of db.payments) {
+    if (!p.obligationId) continue;
+    paidByObligation.set(p.obligationId, (paidByObligation.get(p.obligationId) ?? 0) + p.amount);
+  }
+  return paidByObligation;
+}
+
+export async function listObligationsWithStatus(
+  merchantId = "m1",
+  asOfDate = new Date(),
+): Promise<ObligationWithStatus[]> {
+  const db = await read();
+  const paidByObligation = computePaidMap(db);
+  return db.obligations
+    .filter((o) => o.merchantId === merchantId)
+    .map((o) => {
+      const ruleSet =
+        (o.ruleSetId ? db.ruleSets.find((r) => r.id === o.ruleSetId) : null) ??
+        pickRuleSetForYear(db.ruleSets, o.fiscalYear) ??
+        db.ruleSets[0] ??
+        null;
+      const paid = paidByObligation.get(o.id) ?? 0;
+      return recomputeObligationStatus(o, paid, ruleSet, asOfDate);
+    })
+    .sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0));
+}
+
+export async function getObligationDetail(
+  obligationId: string,
+  asOfDate = new Date(),
+): Promise<{
+  obligation: ObligationWithStatus;
+  establishment: Establishment | null;
+  payments: FiscalDatabase["payments"];
+  reminders: ReminderDispatchRecord[];
+} | null> {
+  const db = await read();
+  const raw = db.obligations.find((o) => o.id === obligationId);
+  if (!raw) return null;
+
+  const paidByObligation = computePaidMap(db);
+  const ruleSet =
+    (raw.ruleSetId ? db.ruleSets.find((r) => r.id === raw.ruleSetId) : null) ??
+    pickRuleSetForYear(db.ruleSets, raw.fiscalYear) ??
+    db.ruleSets[0] ??
+    null;
+  const obligation = recomputeObligationStatus(
+    raw,
+    paidByObligation.get(raw.id) ?? 0,
+    ruleSet,
+    asOfDate,
+  );
+  const establishment =
+    db.establishments.find((est) => est.id === raw.establishmentId) ?? null;
+  const payments = db.payments.filter((p) => p.obligationId === raw.id);
+  const reminders = db.reminderLogs.filter((r) => r.obligationId === raw.id);
+
+  return { obligation, establishment, payments, reminders };
+}
+
+export async function generateObligationsForMerchant(
+  merchantId: string,
+  year: number,
+  actor: string,
+  establishmentId?: string,
+): Promise<{ created: number; skippedDuplicates: number }> {
+  return mutate((db) => {
+    const merchant = db.merchants.find((m) => m.id === merchantId);
+    if (!merchant) throw new Error("Profil commerçant introuvable.");
+    const ruleSet = pickRuleSetForYear(db.ruleSets, year) ?? db.ruleSets[0];
+    if (!ruleSet) throw new Error("Aucun jeu de règles disponible.");
+
+    const targets = db.establishments.filter(
+      (est) => est.merchantId === merchantId && (!establishmentId || est.id === establishmentId),
+    );
+    if (targets.length === 0) throw new Error("Aucun établissement cible.");
+
+    const existingKeys = new Set(
+      db.obligations
+        .filter((o) => o.merchantId === merchantId)
+        .map((o) => `${o.establishmentId}:${o.taxType}:${o.periodLabel}`),
+    );
+
+    let created = 0;
+    let skippedDuplicates = 0;
+
+    for (const est of targets) {
+      const generated = generateAnnualObligations({
+        merchant,
+        establishment: est,
+        year,
+        ruleSet,
+      });
+      for (const item of generated) {
+        const key = `${item.establishmentId}:${item.taxType}:${item.periodLabel}`;
+        if (existingKeys.has(key)) {
+          skippedDuplicates += 1;
+          continue;
+        }
+        existingKeys.add(key);
+        db.obligations.push({
+          ...item,
+          id: `obl-${randomUUID().slice(0, 8)}`,
+        });
+        created += 1;
+      }
+    }
+
+    audit(
+      db,
+      actor,
+      "obligations.generate",
+      "Merchant",
+      merchantId,
+      `Génération ${year} (${merchant.regime}) : ${created} créée(s), ${skippedDuplicates} déjà présente(s).`,
+    );
+
+    return { created, skippedDuplicates };
+  });
+}
+
+export async function addManualObligation(
+  merchantId: string,
+  input: ManualObligationInput,
+  actor: string,
+): Promise<TaxObligation> {
+  return mutate((db) => {
+    const merchant = db.merchants.find((m) => m.id === merchantId);
+    if (!merchant) throw new Error("Commerçant introuvable.");
+    const est = db.establishments.find(
+      (item) => item.id === input.establishmentId && item.merchantId === merchantId,
+    );
+    if (!est) throw new Error("Établissement introuvable.");
+
+    const nowIso = new Date().toISOString();
+    const obligation: TaxObligation = {
+      id: `obl-${randomUUID().slice(0, 8)}`,
+      merchantId,
+      establishmentId: est.id,
+      taxType: input.taxType,
+      titleFr: input.titleFr,
+      titleEn: input.titleEn?.trim() || input.titleFr,
+      periodLabel: input.periodLabel,
+      fiscalYear: input.fiscalYear,
+      dueDate: input.dueDate,
+      estimatedAmount: input.estimatedAmount,
+      regime: merchant.regime,
+      source: "manual",
+      notes: input.notes || undefined,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    db.obligations.push(obligation);
+    audit(
+      db,
+      actor,
+      "obligations.create_manual",
+      "TaxObligation",
+      obligation.id,
+      `Ajout manuel « ${obligation.titleFr} » (${obligation.dueDate}, ${obligation.estimatedAmount} FCFA).`,
+    );
+    return obligation;
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Rappels automatiques & notifications (BF-12, BF-13, BF-14)          */
+/* ------------------------------------------------------------------ */
+
+export async function dispatchRemindersForDate(
+  asOfDate: Date = new Date(),
+  merchantFilterId?: string,
+): Promise<{
+  asOfDate: string;
+  candidatesCount: number;
+  sent: number;
+  failed: number;
+  records: ReminderDispatchRecord[];
+}> {
+  const db = await read();
+  const paidMap = computePaidMap(db);
+  const sentDedupeKeys = new Set(
+    db.reminderLogs.filter((r) => r.status === "sent").map((r) => r.dedupeKey),
+  );
+
+  const merchants = merchantFilterId
+    ? db.merchants.filter((m) => m.id === merchantFilterId)
+    : db.merchants;
+
+  const allCandidates: ReturnType<typeof computeDueReminderCandidates> = [];
+  for (const merchant of merchants) {
+    const owner = db.accounts.find((acc) => acc.id === merchant.ownerUserId);
+    if (!owner) continue;
+    const obs = db.obligations
+      .filter((o) => o.merchantId === merchant.id)
+      .map((o) => {
+        const rules = pickRuleSetForYear(db.ruleSets, o.fiscalYear) ?? db.ruleSets[0] ?? null;
+        return recomputeObligationStatus(o, paidMap.get(o.id) ?? 0, rules, asOfDate);
+      });
+    allCandidates.push(...computeDueReminderCandidates(obs, owner, sentDedupeKeys, asOfDate));
+  }
+
+  const createdRecords: ReminderDispatchRecord[] = [];
+  let sent = 0;
+  let failed = 0;
+
+  for (const cand of allCandidates) {
+    const delivery = await dispatchNotification({
+      to: cand.recipient,
+      channel: cand.channel,
+      title: cand.titleFr,
+      body: cand.messageFr,
+    });
+    const nowIso = new Date().toISOString();
+    const record: ReminderDispatchRecord = {
+      id: `rem-${randomUUID().slice(0, 8)}`,
+      dedupeKey: cand.dedupeKey,
+      userId: cand.userId,
+      merchantId: cand.merchantId,
+      obligationId: cand.obligationId,
+      tier: cand.tier,
+      channel: cand.channel,
+      status: delivery.ok ? "sent" : "failed",
+      messageFr: cand.messageFr,
+      messageEn: cand.messageEn,
+      provider: delivery.provider,
+      externalId: delivery.externalId,
+      error: delivery.error,
+      sentAt: nowIso,
+      createdAt: nowIso,
+    };
+    createdRecords.push(record);
+    if (delivery.ok) sent += 1;
+    else failed += 1;
+  }
+
+  if (createdRecords.length > 0) {
+    await mutate((latestDb) => {
+      const existingSent = new Set(
+        latestDb.reminderLogs.filter((r) => r.status === "sent").map((r) => r.dedupeKey),
+      );
+      for (const rec of createdRecords) {
+        if (rec.status === "sent" && existingSent.has(rec.dedupeKey)) continue;
+        latestDb.reminderLogs.unshift(rec);
+        latestDb.reminders.unshift({
+          id: rec.id,
+          channel: rec.channel,
+          status: rec.status,
+          sentAt: rec.sentAt,
+        });
+        if (rec.status === "sent") {
+          existingSent.add(rec.dedupeKey);
+          latestDb.notifications.unshift({
+            id: `notif-${randomUUID().slice(0, 8)}`,
+            userId: rec.userId,
+            kind: "reminder",
+            titleFr: `${rec.tier} · ${rec.channel.toUpperCase()}`,
+            titleEn: `${rec.tier} · ${rec.channel.toUpperCase()}`,
+            bodyFr: rec.messageFr,
+            bodyEn: rec.messageEn,
+            channel: rec.channel,
+            relatedObligationId: rec.obligationId,
+            createdAt: rec.createdAt,
+          });
+        }
+      }
+    });
+  }
+
+  return {
+    asOfDate: asOfDate.toISOString().slice(0, 10),
+    candidatesCount: allCandidates.length,
+    sent,
+    failed,
+    records: createdRecords,
+  };
+}
+
+export async function listReminderLogs(merchantId?: string, limit = 40): Promise<ReminderDispatchRecord[]> {
+  const db = await read();
+  const filtered = merchantId
+    ? db.reminderLogs.filter((r) => r.merchantId === merchantId)
+    : db.reminderLogs;
+  return filtered.slice(0, limit);
+}
+
+export async function listUserNotifications(userId: string, limit = 30): Promise<UserNotification[]> {
+  const db = await read();
+  return db.notifications
+    .filter((n) => n.userId === userId)
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .slice(0, limit);
+}
+
+export async function markNotificationRead(userId: string, notificationId: string): Promise<void> {
+  await mutate((db) => {
+    const notif = db.notifications.find(
+      (n) => n.id === notificationId && n.userId === userId,
+    );
+    if (notif && !notif.readAt) {
+      notif.readAt = new Date().toISOString();
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Back-office comptes & diffusions (BF-42, BF-43)                     */
+/* ------------------------------------------------------------------ */
+
+export async function listAccounts(): Promise<AccountUser[]> {
+  const db = await read();
+  return [...db.accounts].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+}
+
+export async function setAccountStatus(
+  userId: string,
+  status: UserStatus,
+  reason: string | undefined,
+  actor: string,
+): Promise<AccountUser> {
+  return mutate((db) => {
+    const account = db.accounts.find((acc) => acc.id === userId);
+    if (!account) throw new Error("Compte utilisateur introuvable.");
+    const nowIso = new Date().toISOString();
+
+    account.status = status;
+    account.updatedAt = nowIso;
+    if (status === "suspended") {
+      account.suspendedReason = reason?.trim() || "Suspension administrative";
+      account.suspendedAt = nowIso;
+      account.suspendedBy = actor;
+      // Révoquer immédiatement toute session active de l'utilisateur suspendu.
+      for (const s of db.sessions) {
+        if (s.userId === account.id && !s.revokedAt) {
+          s.revokedAt = nowIso;
+        }
+      }
+      audit(
+        db,
+        actor,
+        "user.suspend",
+        "User",
+        account.id,
+        `Suspension du compte ${account.phone} : ${account.suspendedReason}.`,
+      );
+    } else {
+      account.suspendedReason = undefined;
+      account.suspendedAt = undefined;
+      account.suspendedBy = undefined;
+      audit(
+        db,
+        actor,
+        "user.reactivate",
+        "User",
+        account.id,
+        `Réactivation du compte ${account.phone}.`,
+      );
+    }
+
+    syncSupervisionUsers(db);
+    return account;
+  });
+}
+
+export async function listBroadcasts(limit = 30): Promise<BroadcastMessage[]> {
+  const db = await read();
+  return [...db.broadcasts]
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .slice(0, limit);
+}
+
+export async function createAndSendBroadcast(
+  input: BroadcastInput,
+  actor: string,
+): Promise<BroadcastMessage> {
+  const db = await read();
+  const recipients = resolveBroadcastRecipients(db.accounts, input.target);
+  if (recipients.length === 0) {
+    throw new Error("Aucun destinataire ne correspond aux critères sélectionnés.");
+  }
+
+  let sentCount = 0;
+  let failedCount = 0;
+  const nowIso = new Date().toISOString();
+  const broadcastId = `bc-${randomUUID().slice(0, 8)}`;
+
+  const notificationsToAdd: UserNotification[] = [];
+  for (const user of recipients) {
+    for (const channel of input.channels) {
+      const delivery = await dispatchNotification({
+        to: user.phone,
+        channel,
+        title: input.title,
+        body: input.body,
+      });
+      if (delivery.ok) sentCount += 1;
+      else failedCount += 1;
+    }
+    if (input.channels.includes("in_app")) {
+      notificationsToAdd.push({
+        id: `notif-${randomUUID().slice(0, 8)}`,
+        userId: user.id,
+        kind: "broadcast",
+        titleFr: input.title,
+        titleEn: input.title,
+        bodyFr: input.body,
+        bodyEn: input.body,
+        channel: "in_app",
+        broadcastId,
+        createdAt: nowIso,
+      });
+    }
+  }
+
+  const broadcast: BroadcastMessage = {
+    id: broadcastId,
+    title: input.title,
+    body: input.body,
+    channels: input.channels,
+    target: input.target,
+    recipientCount: recipients.length,
+    sentCount,
+    failedCount,
+    createdBy: actor,
+    createdAt: nowIso,
+  };
+
+  await mutate((latestDb) => {
+    latestDb.broadcasts.unshift(broadcast);
+    for (const n of notificationsToAdd) {
+      latestDb.notifications.unshift(n);
+    }
+    audit(
+      latestDb,
+      actor,
+      "broadcast.send",
+      "BroadcastMessage",
+      broadcast.id,
+      `Diffusion « ${broadcast.title} » vers ${broadcast.recipientCount} compte(s) (${broadcast.channels.join(", ")}).`,
+    );
+  });
+
+  return broadcast;
 }

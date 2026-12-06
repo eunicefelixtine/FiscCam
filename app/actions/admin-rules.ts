@@ -8,7 +8,7 @@ import {
   updateRuleSet,
 } from "@/lib/store/repository";
 import { ruleSetInputSchema, zodToActionResult, type ActionResult } from "@/lib/validation";
-import { getActor } from "@/lib/auth/actor";
+import { requireAdminSessionActor } from "@/lib/auth/actor";
 
 function fail(message: string): ActionResult<never> {
   return { ok: false, errors: {}, message };
@@ -20,7 +20,8 @@ export async function createRuleVersionAction(
   const parsed = ruleSetInputSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
-    const rules = await createRuleSetVersion(parsed.data, getActor());
+    const { actor } = await requireAdminSessionActor("admin.rules");
+    const rules = await createRuleSetVersion(parsed.data, actor);
     revalidatePath("/", "layout");
     return { ok: true, data: { id: rules.id } };
   } catch (error) {
@@ -35,7 +36,8 @@ export async function updateRuleAction(
   const parsed = ruleSetInputSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
-    const rules = await updateRuleSet(id, parsed.data, getActor());
+    const { actor } = await requireAdminSessionActor("admin.rules");
+    const rules = await updateRuleSet(id, parsed.data, actor);
     revalidatePath("/", "layout");
     return { ok: true, data: { id: rules.id } };
   } catch (error) {
@@ -45,7 +47,8 @@ export async function updateRuleAction(
 
 export async function publishRuleAction(id: string): Promise<ActionResult> {
   try {
-    await publishRuleSet(id, getActor());
+    const { actor } = await requireAdminSessionActor("admin.rules");
+    await publishRuleSet(id, actor);
     revalidatePath("/", "layout");
     return { ok: true, data: undefined };
   } catch (error) {
@@ -55,7 +58,8 @@ export async function publishRuleAction(id: string): Promise<ActionResult> {
 
 export async function archiveRuleAction(id: string): Promise<ActionResult> {
   try {
-    await archiveRuleSet(id, getActor());
+    const { actor } = await requireAdminSessionActor("admin.rules");
+    await archiveRuleSet(id, actor);
     revalidatePath("/", "layout");
     return { ok: true, data: undefined };
   } catch (error) {

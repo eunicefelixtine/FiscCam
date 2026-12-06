@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isLocale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { getCurrentSession } from "@/lib/auth/session";
+import { listAccounts } from "@/lib/store/repository";
+import { PageHeader } from "@/components/ui";
+import { OtpLoginForm } from "@/components/auth/otp-login-form";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return { title: getDictionary(locale).auth.title };
+}
+
+export default async function ConnexionPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const dict = getDictionary(locale);
+
+  const [sessionCtx, accounts] = await Promise.all([
+    getCurrentSession(),
+    listAccounts(),
+  ]);
+
+  const demoIds = new Set(["u1", "u2", "u3", "u99"]);
+  const demoAccounts = accounts
+    .filter((acc) => demoIds.has(acc.id))
+    .map((acc) => ({
+      id: acc.id,
+      fullName: acc.fullName,
+      phone: acc.phone,
+      role: acc.role,
+      city: acc.city,
+    }));
+
+  return (
+    <>
+      <PageHeader
+        eyebrow={dict.nav.mySpace}
+        title={dict.auth.title}
+        subtitle={dict.auth.subtitle}
+      />
+      <OtpLoginForm
+        locale={locale}
+        dict={dict}
+        currentSession={
+          sessionCtx
+            ? {
+                fullName: sessionCtx.user.fullName,
+                phone: sessionCtx.user.phone,
+                role: sessionCtx.effectiveRole,
+              }
+            : null
+        }
+        demoAccounts={demoAccounts}
+      />
+    </>
+  );
+}

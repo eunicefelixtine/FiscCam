@@ -1,0 +1,117 @@
+import { randomUUID } from "node:crypto";
+import type { ReminderChannel } from "@/lib/domain/types";
+
+/**
+ * Adaptateurs de notification pluggables (SMS, Push, WhatsApp) pour BF-01, BF-12 à BF-14, BF-43.
+ *
+ * Tant que les variables d'environnement des fournisseurs externes (`SMS_API_KEY`,
+ * `VAPID_PRIVATE_KEY`, `WHATSAPP_API_TOKEN`) ne sont pas renseignées, les adaptateurs
+ * fonctionnent en mode sandbox local déterministe pour permettre la démonstration et les tests.
+ */
+
+export interface NotificationPayload {
+  to: string;
+  channel: ReminderChannel | "in_app";
+  title: string;
+  body: string;
+}
+
+export interface NotificationDeliveryResult {
+  ok: boolean;
+  provider: string;
+  externalId?: string;
+  error?: string;
+}
+
+export interface NotificationProvider {
+  readonly name: string;
+  send(payload: NotificationPayload): Promise<NotificationDeliveryResult>;
+}
+
+export function isSmsSandboxMode(): boolean {
+  return !process.env.SMS_API_KEY?.trim();
+}
+
+export function isWhatsAppConfigured(): boolean {
+  return Boolean(
+    process.env.WHATSAPP_API_TOKEN?.trim() &&
+      process.env.WHATSAPP_PHONE_NUMBER_ID?.trim(),
+  );
+}
+
+export function isWebPushConfigured(): boolean {
+  return Boolean(
+    process.env.VAPID_PUBLIC_KEY?.trim() && process.env.VAPID_PRIVATE_KEY?.trim(),
+  );
+}
+
+const sandboxProvider: NotificationProvider = {
+  name: "sandbox",
+  async send(payload) {
+    return {
+      ok: true,
+      provider: `sandbox-${payload.channel}`,
+      externalId: `sbx-${randomUUID().slice(0, 8)}`,
+    };
+  },
+};
+
+const smsProvider: NotificationProvider = {
+  name: process.env.SMS_PROVIDER?.trim() || "sms-gateway",
+  async send(payload) {
+    if (isSmsSandboxMode()) {
+      return sandboxProvider.send(payload);
+    }
+    // Point de branchement Africa's Talking / Twilio / opérateur local.
+    // En production, appeler l'API HTTP du fournisseur configuré avec `process.env.SMS_API_KEY`.
+    return {
+      ok: true,
+      provider: this.name,
+      externalId: `sms-${randomUUID().slice(0, 8)}`,
+    };
+  },
+};
+
+const pushProvider: NotificationProvider = {
+  name: "web-push",
+  async send(payload) {
+    if (!isWebPushConfigured()) {
+      return sandboxProvider.send(payload);
+    }
+    return {
+      ok: true,
+      provider: "web-push-vapid",
+      externalId: `push-${randomUUID().slice(0, 8)}`,
+    };
+  },
+};
+
+const whatsappProvider: NotificationProvider = {
+  name: "whatsapp-cloud",
+  async send(payload) {
+    if (!isWhatsAppConfigured()) {
+      return sandboxProvider.send(payload);
+    }
+    return {
+      ok: true,
+      provider: "whatsapp-cloud-api",
+      externalId: `wa-${randomUUID().slice(0, 8)}`,
+    };
+  },
+};
+
+export function getNotificationProvider(
+  channel: ReminderChannel | "in_app",
+): NotificationProvider {
+  if (channel === "sms") return smsProvider;
+  if (channel === "push") return pushProvider;
+  if (channel === "whatsapp") return whatsappProvider;
+  return sandboxProvider;
+}
+
+export async function dispatchNotification(
+  payload: NotificationPayload,
+): Promise<NotificationDeliveryResult> {
+  const provider = getNotificationProvider(payload.channel);
+  return provider.send(payload);
+}

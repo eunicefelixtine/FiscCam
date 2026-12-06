@@ -17,6 +17,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   const modules = [
     {
+      title: dict.home.cardObligationsTitle,
+      text: dict.home.cardObligationsText,
+      href: `/${locale}/obligations`,
+      tone: "bg-primary-soft text-primary-dark",
+      mark: "✓",
+    },
+    {
+      title: dict.home.cardProfileTitle,
+      text: dict.home.cardProfileText,
+      href: `/${locale}/profil`,
+      tone: "bg-info-soft text-info",
+      mark: "☺",
+    },
+    {
       title: dict.home.cardSimulateTitle,
       text: dict.home.cardSimulateText,
       href: `/${locale}/simulateur`,
@@ -40,14 +54,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     {
       title: dict.home.cardHelpTitle,
       text: dict.home.cardHelpText,
-      href: `/${locale}/aide`,
+      href: `/${locale}/fiches`,
       tone: "bg-canvas text-ink-soft",
       mark: "?",
     },
     {
       title: dict.home.cardAdminTitle,
       text: dict.home.cardAdminText,
-      href: `/${locale}/admin/regles`,
+      href: `/${locale}/admin/comptes`,
       tone: "bg-danger-soft text-danger",
       mark: "⚙",
     },
@@ -70,7 +84,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             {dict.home.ctaSimulate}
           </Link>
           <Link
-            href={`/${locale}/aide`}
+            href={`/${locale}/obligations`}
             className="btn border border-white/30 text-white hover:bg-white/10"
           >
             {dict.home.ctaGuide}

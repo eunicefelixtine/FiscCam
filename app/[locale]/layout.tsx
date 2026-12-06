@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { getCurrentSession } from "@/lib/auth/session";
 import { AppShell } from "@/components/shell/app-shell";
 
 export async function generateMetadata({
@@ -28,9 +29,19 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const sessionCtx = await getCurrentSession();
+  const sessionSummary = sessionCtx
+    ? {
+        userId: sessionCtx.user.id,
+        fullName: sessionCtx.user.fullName,
+        phone: sessionCtx.user.phone,
+        role: sessionCtx.effectiveRole,
+        merchantName: sessionCtx.merchant?.name,
+      }
+    : null;
 
   return (
-    <AppShell locale={locale} dict={dict}>
+    <AppShell locale={locale} dict={dict} session={sessionSummary}>
       {children}
     </AppShell>
   );

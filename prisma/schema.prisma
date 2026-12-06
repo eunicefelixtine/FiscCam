@@ -73,39 +73,194 @@ enum ReminderStatus {
   FAILED
 }
 
-model User {
-  id        String   @id @default(cuid())
-  phone     String   @unique
-  role      Role     @default(OWNER)
-  locale    Locale   @default(FR)
-  status    String   @default("active")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+enum ObligationStatus {
+  UPCOMING
+  DUE
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+}
 
-  merchant   Merchant?
-  auditLogs  AuditLog[]
-  reminders  Reminder[]
-  createdRules TaxRuleSet[] @relation("RuleAuthor")
+enum ObligationSource {
+  GENERATED
+  MANUAL
+}
+
+enum MembershipStatus {
+  ACTIVE
+  REVOKED
+}
+
+model User {
+  id              String    @id @default(cuid())
+  phone           String    @unique
+  fullName        String    @default("")
+  role            Role      @default(OWNER)
+  locale          Locale    @default(FR)
+  status          String    @default("active")
+  city            String?
+  regime          Regime    @default(IGS)
+  suspendedReason String?
+  suspendedAt     DateTime?
+  suspendedBy     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  merchant           Merchant?
+  memberships        MerchantMembership[]
+  sessions           Session[]
+  reminderPreference ReminderPreference?
+  notifications      UserNotification[]
+  auditLogs          AuditLog[]
+  reminders          Reminder[]
+  createdRules       TaxRuleSet[]         @relation("RuleAuthor")
 }
 
 model Merchant {
-  id        String  @id @default(cuid())
-  userId    String  @unique
-  name      String
-  niu       String? @unique
-  activity  String?
-  city      String?
-  taxOffice String?
-  regime    Regime  @default(IGS)
+  id                      String   @id @default(cuid())
+  userId                  String   @unique
+  name                    String
+  niu                     String?  @unique
+  activity                String?
+  city                    String?
+  taxOffice               String?
+  regime                  Regime   @default(IGS)
+  estimatedAnnualTurnover Int      @default(0)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
 
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sales      Sale[]
-  expenses   Expense[]
-  invoices   Invoice[]
-  documents  Document[]
-  payments   Payment[]
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  establishments Establishment[]
+  memberships    MerchantMembership[]
+  profileHistory ProfileHistory[]
+  obligations    Obligation[]
+  sales          Sale[]
+  expenses       Expense[]
+  invoices       Invoice[]
+  documents      Document[]
+  payments       Payment[]
 
   @@index([regime])
+}
+
+model Establishment {
+  id         String   @id @default(cuid())
+  merchantId String
+  name       String
+  code       String?
+  activity   String
+  city       String
+  taxOffice  String
+  address    String?
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  merchant    Merchant     @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  obligations Obligation[]
+  payments    Payment[]
+
+  @@index([merchantId])
+}
+
+model MerchantMembership {
+  id         String           @id @default(cuid())
+  merchantId String
+  userId     String
+  role       Role             @default(CASHIER)
+  invitedBy  String
+  status     MembershipStatus @default(ACTIVE)
+  createdAt  DateTime         @default(now())
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, userId])
+}
+
+model ProfileHistory {
+  id            String   @id @default(cuid())
+  merchantId    String
+  actor         String
+  changedFields Json
+  createdAt     DateTime @default(now())
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId, createdAt])
+}
+
+model OtpChallenge {
+  id          String    @id @default(cuid())
+  phone       String
+  codeHash    String
+  salt        String
+  expiresAt   DateTime
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model Session {
+  id                    String    @id @default(cuid())
+  userId                String
+  tokenHash             String    @unique
+  activeMerchantId      String?
+  activeEstablishmentId String?
+  expiresAt             DateTime
+  revokedAt             DateTime?
+  createdAt             DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ReminderPreference {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  sms             Boolean  @default(true)
+  push            Boolean  @default(true)
+  whatsapp        Boolean  @default(false)
+  whatsappPhone   String?
+  quietHoursStart String?
+  quietHoursEnd   String?
+  pushEndpoint    String?
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Obligation {
+  id              String           @id @default(cuid())
+  merchantId      String
+  establishmentId String
+  taxType         String
+  titleFr         String
+  titleEn         String
+  periodLabel     String
+  fiscalYear      Int
+  dueDate         DateTime         @db.Date
+  estimatedAmount Int
+  regime          Regime
+  source          ObligationSource @default(GENERATED)
+  status          ObligationStatus @default(UPCOMING)
+  ruleSetId       String?
+  ruleVersion     Int?
+  notes           String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  merchant      Merchant      @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  establishment Establishment @relation(fields: [establishmentId], references: [id], onDelete: Cascade)
+  payments      Payment[]
+  reminders     Reminder[]
+
+  @@index([merchantId, dueDate])
+  @@index([establishmentId, fiscalYear])
 }
 
 model TaxRuleSet {
@@ -260,30 +415,77 @@ model InvoiceLine {
 
 // Modèles alimentés par les autres lots, consommés par la supervision (BF-44).
 model Payment {
-  id         String   @id @default(cuid())
-  merchantId String
-  amount     Int
-  date       DateTime @db.Date
-  method     String
-  reference  String?
-  createdAt  DateTime @default(now())
+  id              String   @id @default(cuid())
+  merchantId      String
+  obligationId    String?
+  establishmentId String?
+  amount          Int
+  date            DateTime @db.Date
+  method          String
+  reference       String?
+  createdAt       DateTime @default(now())
 
-  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  merchant      Merchant       @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  obligation    Obligation?    @relation(fields: [obligationId], references: [id], onDelete: SetNull)
+  establishment Establishment? @relation(fields: [establishmentId], references: [id], onDelete: SetNull)
 
   @@index([merchantId, date])
+  @@index([obligationId])
 }
 
 model Reminder {
-  id        String          @id @default(cuid())
-  userId    String
-  channel   ReminderChannel
-  status    ReminderStatus  @default(PENDING)
-  sentAt    DateTime?
-  createdAt DateTime        @default(now())
+  id           String          @id @default(cuid())
+  dedupeKey    String?         @unique
+  userId       String
+  obligationId String?
+  tier         String?
+  channel      ReminderChannel
+  status       ReminderStatus  @default(PENDING)
+  provider     String?
+  externalId   String?
+  error        String?
+  sentAt       DateTime?
+  createdAt    DateTime        @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  obligation Obligation? @relation(fields: [obligationId], references: [id], onDelete: SetNull)
 
   @@index([status, channel])
+}
+
+model BroadcastMessage {
+  id             String   @id @default(cuid())
+  title          String
+  body           String
+  channels       Json
+  target         Json
+  recipientCount Int
+  sentCount      Int
+  failedCount    Int
+  createdBy      String
+  createdAt      DateTime @default(now())
+
+  notifications UserNotification[]
+}
+
+model UserNotification {
+  id                  String    @id @default(cuid())
+  userId              String
+  kind                String
+  titleFr             String
+  titleEn             String
+  bodyFr              String
+  bodyEn              String
+  channel             String
+  readAt              DateTime?
+  relatedObligationId String?
+  broadcastId         String?
+  createdAt           DateTime  @default(now())
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  broadcast BroadcastMessage? @relation(fields: [broadcastId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
 }
 
 model Document {

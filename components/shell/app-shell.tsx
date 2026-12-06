@@ -5,11 +5,19 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { ConnectivityBadge } from "./connectivity-badge";
 import { LocaleSwitcher } from "./locale-switcher";
 import { NavSection, type NavItem } from "./nav-link";
+import { SessionBadge, type SessionSummary } from "./session-badge";
 
 function navItems(locale: Locale, dict: Dictionary) {
   const p = (path: string) => `/${locale}${path}`;
-  const activity: NavItem[] = [
+  const space: NavItem[] = [
     { href: p(""), label: dict.nav.home },
+    { href: p("/connexion"), label: dict.nav.connexion },
+    { href: p("/profil"), label: dict.nav.profil },
+    { href: p("/obligations"), label: dict.nav.obligations },
+    { href: p("/calendrier"), label: dict.nav.calendrier },
+    { href: p("/fiches"), label: dict.nav.fiches },
+  ];
+  const activity: NavItem[] = [
     { href: p("/simulateur"), label: dict.nav.simulateur },
     { href: p("/declaration"), label: dict.nav.declaration },
     { href: p("/operations"), label: dict.nav.operations },
@@ -23,21 +31,25 @@ function navItems(locale: Locale, dict: Dictionary) {
   ];
   const admin: NavItem[] = [
     { href: p("/admin/regles"), label: dict.nav.adminRules },
+    { href: p("/admin/comptes"), label: dict.nav.adminAccounts },
+    { href: p("/admin/messages"), label: dict.nav.adminMessages },
     { href: p("/admin/supervision"), label: dict.nav.adminStats },
   ];
-  return { activity, help, admin };
+  return { space, activity, help, admin };
 }
 
 export function AppShell({
   locale,
   dict,
+  session = null,
   children,
 }: {
   locale: Locale;
   dict: Dictionary;
+  session?: SessionSummary | null;
   children: ReactNode;
 }) {
-  const { activity, help, admin } = navItems(locale, dict);
+  const { space, activity, help, admin } = navItems(locale, dict);
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[264px_1fr]">
@@ -48,7 +60,7 @@ export function AppShell({
         {locale === "fr" ? "Aller au contenu" : "Skip to content"}
       </a>
 
-      <aside className="hidden border-r border-line bg-surface lg:flex lg:flex-col">
+      <aside className="no-print hidden border-r border-line bg-surface lg:flex lg:flex-col">
         <div className="border-b border-line px-5 py-5">
           <Link href={`/${locale}`} className="flex items-center gap-2">
             <span className="grid size-9 place-items-center rounded-xl bg-primary text-sm font-bold text-white">
@@ -61,6 +73,7 @@ export function AppShell({
           </Link>
         </div>
         <nav aria-label={dict.nav.menu} className="flex-1 space-y-3 overflow-y-auto px-3 py-4">
+          <NavSection title={dict.nav.mySpace} items={space} />
           <NavSection title={dict.nav.myActivity} items={activity} />
           <NavSection title={dict.nav.help} items={help} />
           <NavSection title={dict.nav.admin} items={admin} />
@@ -72,7 +85,7 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-canvas/85 px-4 py-3 backdrop-blur sm:px-6">
+        <header className="no-print sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-canvas/85 px-4 py-3 backdrop-blur sm:px-6">
           <div className="flex items-center gap-3">
             <Link href={`/${locale}`} className="flex items-center gap-2 lg:hidden">
               <span className="grid size-8 place-items-center rounded-lg bg-primary text-xs font-bold text-white">
@@ -84,17 +97,27 @@ export function AppShell({
               <summary className="btn-secondary cursor-pointer list-none px-3 py-2 text-xs">
                 {dict.nav.menu}
               </summary>
-              <div className="absolute left-0 top-11 z-30 w-64 rounded-2xl border border-line bg-surface p-3 shadow-xl">
+              <div className="absolute left-0 top-11 z-30 max-h-[75vh] w-64 overflow-y-auto rounded-2xl border border-line bg-surface p-3 shadow-xl">
+                <NavSection title={dict.nav.mySpace} items={space} />
                 <NavSection title={dict.nav.myActivity} items={activity} />
                 <NavSection title={dict.nav.help} items={help} />
                 <NavSection title={dict.nav.admin} items={admin} />
               </div>
             </details>
-            <span className="hidden text-xs font-medium text-muted sm:inline">
+            <span className="hidden text-xs font-medium text-muted xl:inline">
               {dict.footer.lot}
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <SessionBadge
+              locale={locale}
+              session={session}
+              labels={{
+                signIn: dict.auth.signIn,
+                logout: dict.auth.logout,
+                notConnected: dict.auth.notConnected,
+              }}
+            />
             <ConnectivityBadge locale={locale} />
             <LocaleSwitcher locale={locale} />
           </div>
@@ -104,7 +127,7 @@ export function AppShell({
           {children}
         </main>
 
-        <footer className="border-t border-line px-4 py-5 text-xs text-muted sm:px-6">
+        <footer className="no-print border-t border-line px-4 py-5 text-xs text-muted sm:px-6">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
             <span>{dict.footer.safety}</span>
             <span>{dict.footer.demo}</span>
