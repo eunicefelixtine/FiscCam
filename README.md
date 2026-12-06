@@ -335,7 +335,8 @@ Périmètre : **BF-01 à BF-15, BF-42 et BF-43** (comptes OTP, profil/NIU, multi
 
 | Route | Contenu |
 | --- | --- |
-| `/[locale]/connexion` | inscription/connexion téléphone camerounais + OTP SMS (sandbox local + sélecteur démo) |
+| `/[locale]/connexion` | connexion par téléphone camerounais + OTP SMS (comptes existants + sélecteur démo) |
+| `/[locale]/inscription` | création de compte commerçant (NIU, activité, CDI, régime) avec validation OTP |
 | `/[locale]/profil` | profil commerçant, NIU DGI, régime, historique d'audit, établissements, équipe/rôles, WhatsApp |
 | `/[locale]/obligations` | génération annuelle, ajout manuel, filtres, 5 statuts, pénalités sur `/obligations/[id]` |
 | `/[locale]/calendrier` | calendrier mensuel des échéances, moteur de rappels sans doublon, boîte de notifications |

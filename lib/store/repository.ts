@@ -49,6 +49,8 @@ import type {
   ManualObligationInput,
   MembershipInviteInput,
   MerchantProfileInput,
+  OtpLoginVerifyInput,
+  OtpRegisterVerifyInput,
   ReminderPreferencesInput,
   RuleSetInput,
   SaleInput,
@@ -464,12 +466,12 @@ export async function getSupervisionMetrics(): Promise<SupervisionMetrics> {
 
 export async function requestOtpChallenge(
   phone: string,
+  mode: "login" | "register" = "login",
   now = new Date(),
 ): Promise<{
   challengeId: string;
   expiresAt: string;
   sandboxCode?: string;
-  isNewUser: boolean;
 }> {
   const code = generateOtpCode();
   const salt = generateSalt();
@@ -478,11 +480,23 @@ export async function requestOtpChallenge(
 
   const result = await mutate((db) => {
     const existingAccount = db.accounts.find((acc) => acc.phone === phone);
-    if (existingAccount?.status === "suspended") {
+    if (mode === "login") {
+      if (!existingAccount) {
+        throw new Error(
+          "Aucun compte trouvé pour ce numéro. Créez un compte pour commencer.",
+        );
+      }
+      if (existingAccount.status === "suspended") {
+        throw new Error(
+          "Ce compte est suspendu. Contactez un administrateur FiscCam.",
+        );
+      }
+    } else if (existingAccount) {
       throw new Error(
-        "Ce compte est suspendu. Contactez un administrateur FiscCam.",
+        "Un compte existe déjà pour ce numéro. Connectez-vous plutôt.",
       );
     }
+
     // Invalider les anciens challenges non consommés pour ce numéro.
     for (const ch of db.otpChallenges) {
       if (ch.phone === phone && !ch.consumedAt) {
@@ -500,81 +514,94 @@ export async function requestOtpChallenge(
       createdAt: now.toISOString(),
     };
     db.otpChallenges.unshift(challenge);
-    return {
-      challengeId: challenge.id,
-      isNewUser: !existingAccount,
-    };
+    return { challengeId: challenge.id };
   });
 
   await dispatchNotification({
     to: phone,
     channel: "sms",
     title: "FiscCam OTP",
-    body: `Votre code de connexion FiscCam est ${code} (valable 5 minutes).`,
+    body: `Votre code FiscCam (${mode === "register" ? "inscription" : "connexion"}) est ${code} (valable 5 minutes).`,
   });
 
   return {
     challengeId: result.challengeId,
     expiresAt,
     sandboxCode: isSmsSandboxMode() ? code : undefined,
-    isNewUser: result.isNewUser,
   };
 }
 
-function createDefaultMerchantForUser(
+function consumeOtpChallenge(
+  db: FiscalDatabase,
+  phone: string,
+  code: string,
+  now: Date,
+  nowIso: string,
+): { ok: true } | { ok: false; errorMessage: string } {
+  const challenge = db.otpChallenges.find((ch) => ch.phone === phone && !ch.consumedAt);
+  if (!challenge) {
+    return {
+      ok: false,
+      errorMessage: "Aucun code OTP actif pour ce numéro. Demandez un nouveau code.",
+    };
+  }
+  if (challenge.attempts >= challenge.maxAttempts) {
+    return {
+      ok: false,
+      errorMessage: "Nombre maximal de tentatives dépassé. Demandez un nouveau code.",
+    };
+  }
+  if (now.getTime() > new Date(challenge.expiresAt).getTime()) {
+    challenge.consumedAt = nowIso;
+    return {
+      ok: false,
+      errorMessage: "Code OTP expiré. Demandez un nouveau code.",
+    };
+  }
+  challenge.attempts += 1;
+  if (!verifyOtpHash(code, challenge.salt, challenge.codeHash)) {
+    return { ok: false, errorMessage: "Code OTP incorrect." };
+  }
+  challenge.consumedAt = nowIso;
+  return { ok: true };
+}
+
+function issueUserSession(
   db: FiscalDatabase,
   user: AccountUser,
+  tokenHash: string,
+  now: Date,
   nowIso: string,
-): { merchant: MerchantProfile; establishment: Establishment } {
-  const merchantId = `m-${randomUUID().slice(0, 8)}`;
-  const merchant: MerchantProfile = {
-    id: merchantId,
-    ownerUserId: user.id,
-    name: user.fullName || `Commerce ${user.phone}`,
-    niu: `P${String(Math.floor(100000000000 + Math.random() * 899999999999))}A`,
-    activity: "Commerce général",
-    city: user.city || "Douala",
-    taxOffice: `CDI ${user.city || "Douala"}`,
-    regime: user.regime,
-    estimatedAnnualTurnover: 3_500_000,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  };
-  const establishment: Establishment = {
-    id: `est-${randomUUID().slice(0, 8)}`,
-    merchantId,
-    name: "Établissement principal",
-    code: "PR-01",
-    activity: merchant.activity,
-    city: merchant.city,
-    taxOffice: merchant.taxOffice,
-    isPrimary: true,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  };
-  db.merchants.push(merchant);
-  db.establishments.push(establishment);
-  db.memberships.push({
-    id: `mem-${randomUUID().slice(0, 8)}`,
-    merchantId,
+): UserSession {
+  const membership = db.memberships.find(
+    (m) => m.userId === user.id && m.status === "active",
+  );
+  const activeMerchantId = user.merchantId ?? membership?.merchantId;
+  const primaryEst =
+    db.establishments.find(
+      (est) => est.merchantId === activeMerchantId && est.isPrimary,
+    ) ?? db.establishments.find((est) => est.merchantId === activeMerchantId);
+
+  const session: UserSession = {
+    id: `sess-${randomUUID()}`,
     userId: user.id,
-    role: "OWNER",
-    invitedBy: "self",
-    status: "active",
+    tokenHash,
+    activeMerchantId,
+    activeEstablishmentId: primaryEst?.id,
     createdAt: nowIso,
-  });
-  user.merchantId = merchantId;
-  return { merchant, establishment };
+    expiresAt: new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString(),
+  };
+  db.sessions.unshift(session);
+  return session;
 }
 
-export async function verifyOtpAndCreateSession(
-  input: { phone: string; code: string; fullName?: string; city?: string },
+export async function verifyLoginOtpAndCreateSession(
+  input: OtpLoginVerifyInput,
   now = new Date(),
 ): Promise<{
   rawToken: string;
   session: UserSession;
   user: AccountUser;
-  isNewUser: boolean;
 }> {
   const rawToken = generateSessionToken();
   const tokenHash = hashSessionToken(rawToken);
@@ -584,94 +611,171 @@ export async function verifyOtpAndCreateSession(
     (
       db,
     ):
-      | { ok: true; data: { rawToken: string; session: UserSession; user: AccountUser; isNewUser: boolean } }
+      | { ok: true; data: { rawToken: string; session: UserSession; user: AccountUser } }
       | { ok: false; errorMessage: string } => {
-      const challenge = db.otpChallenges.find(
-        (ch) => ch.phone === input.phone && !ch.consumedAt,
-      );
-      if (!challenge) {
-        return {
-          ok: false,
-          errorMessage: "Aucun code OTP actif pour ce numéro. Demandez un nouveau code.",
-        };
-      }
-      if (challenge.attempts >= challenge.maxAttempts) {
-        return {
-          ok: false,
-          errorMessage: "Nombre maximal de tentatives dépassé. Demandez un nouveau code.",
-        };
-      }
-      if (now.getTime() > new Date(challenge.expiresAt).getTime()) {
-        challenge.consumedAt = nowIso;
-        return {
-          ok: false,
-          errorMessage: "Code OTP expiré. Demandez un nouveau code.",
-        };
-      }
-      challenge.attempts += 1;
-      if (!verifyOtpHash(input.code, challenge.salt, challenge.codeHash)) {
-        return { ok: false, errorMessage: "Code OTP incorrect." };
-      }
-      challenge.consumedAt = nowIso;
+      const check = consumeOtpChallenge(db, input.phone, input.code, now, nowIso);
+      if (!check.ok) return check;
 
-      let user = db.accounts.find((acc) => acc.phone === input.phone);
-      let isNewUser = false;
+      const user = db.accounts.find((acc) => acc.phone === input.phone);
       if (!user) {
-        isNewUser = true;
-        user = {
-          id: `u-${randomUUID().slice(0, 8)}`,
-          phone: input.phone,
-          fullName: input.fullName?.trim() || "Nouveau commerçant",
-          role: "OWNER",
-          locale: "fr",
-          status: "active",
-          city: input.city?.trim() || "Douala",
-          regime: "IGS",
-          reminderPreferences: { sms: true, push: true, whatsapp: false },
-          createdAt: nowIso,
-          updatedAt: nowIso,
+        return {
+          ok: false,
+          errorMessage: "Aucun compte trouvé pour ce numéro. Créez un compte pour commencer.",
         };
-        createDefaultMerchantForUser(db, user, nowIso);
-        db.accounts.push(user);
-        syncSupervisionUsers(db);
-        audit(
-          db,
-          user.phone,
-          "auth.register",
-          "User",
-          user.id,
-          `Inscription OTP du compte ${user.phone}.`,
-        );
-      } else if (user.status === "suspended") {
+      }
+      if (user.status === "suspended") {
         return {
           ok: false,
           errorMessage: "Ce compte est suspendu. Contactez un administrateur.",
         };
-      } else {
-        audit(db, user.phone, "auth.login", "User", user.id, `Connexion OTP de ${user.phone}.`);
+      }
+      audit(db, user.phone, "auth.login", "User", user.id, `Connexion OTP de ${user.phone}.`);
+      const session = issueUserSession(db, user, tokenHash, now, nowIso);
+      return { ok: true, data: { rawToken, session, user } };
+    },
+  );
+
+  if (!outcome.ok) {
+    throw new Error(outcome.errorMessage);
+  }
+  return outcome.data;
+}
+
+export async function verifyRegisterOtpAndCreateSession(
+  input: OtpRegisterVerifyInput,
+  now = new Date(),
+): Promise<{
+  rawToken: string;
+  session: UserSession;
+  user: AccountUser;
+  merchant: MerchantProfile;
+}> {
+  const rawToken = generateSessionToken();
+  const tokenHash = hashSessionToken(rawToken);
+  const nowIso = now.toISOString();
+
+  const outcome = await mutate(
+    (
+      db,
+    ):
+      | {
+          ok: true;
+          data: {
+            rawToken: string;
+            session: UserSession;
+            user: AccountUser;
+            merchant: MerchantProfile;
+          };
+        }
+      | { ok: false; errorMessage: string } => {
+      const check = consumeOtpChallenge(db, input.phone, input.code, now, nowIso);
+      if (!check.ok) return check;
+
+      if (db.accounts.some((acc) => acc.phone === input.phone)) {
+        return {
+          ok: false,
+          errorMessage: "Un compte existe déjà pour ce numéro. Connectez-vous plutôt.",
+        };
+      }
+      if (
+        db.merchants.some(
+          (m) => m.niu.toUpperCase() === input.niu.toUpperCase(),
+        )
+      ) {
+        return {
+          ok: false,
+          errorMessage: `Le NIU ${input.niu} est déjà attribué à un autre commerçant.`,
+        };
       }
 
-      const membership = db.memberships.find(
-        (m) => m.userId === user!.id && m.status === "active",
-      );
-      const activeMerchantId = user.merchantId ?? membership?.merchantId;
-      const primaryEst =
-        db.establishments.find(
-          (est) => est.merchantId === activeMerchantId && est.isPrimary,
-        ) ?? db.establishments.find((est) => est.merchantId === activeMerchantId);
+      const userId = `u-${randomUUID().slice(0, 8)}`;
+      const merchantId = `m-${randomUUID().slice(0, 8)}`;
 
-      const session: UserSession = {
-        id: `sess-${randomUUID()}`,
-        userId: user.id,
-        tokenHash,
-        activeMerchantId,
-        activeEstablishmentId: primaryEst?.id,
+      const user: AccountUser = {
+        id: userId,
+        phone: input.phone,
+        fullName: input.fullName,
+        role: "OWNER",
+        locale: "fr",
+        status: "active",
+        city: input.city,
+        regime: input.regime,
+        merchantId,
+        reminderPreferences: { sms: true, push: true, whatsapp: false },
         createdAt: nowIso,
-        expiresAt: new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString(),
+        updatedAt: nowIso,
       };
-      db.sessions.unshift(session);
 
-      return { ok: true, data: { rawToken, session, user, isNewUser } };
+      const merchant: MerchantProfile = {
+        id: merchantId,
+        ownerUserId: userId,
+        name: input.businessName,
+        niu: input.niu,
+        activity: input.activity,
+        city: input.city,
+        taxOffice: input.taxOffice,
+        regime: input.regime,
+        estimatedAnnualTurnover: input.estimatedAnnualTurnover,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      const establishment: Establishment = {
+        id: `est-${randomUUID().slice(0, 8)}`,
+        merchantId,
+        name: `${input.businessName} (Siège)`,
+        code: "PR-01",
+        activity: input.activity,
+        city: input.city,
+        taxOffice: input.taxOffice,
+        isPrimary: true,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      db.accounts.push(user);
+      db.merchants.push(merchant);
+      db.establishments.push(establishment);
+      db.memberships.push({
+        id: `mem-${randomUUID().slice(0, 8)}`,
+        merchantId,
+        userId,
+        role: "OWNER",
+        invitedBy: "self",
+        status: "active",
+        createdAt: nowIso,
+      });
+
+      const year = now.getUTCFullYear();
+      const ruleSet = pickRuleSetForYear(db.ruleSets, year) ?? db.ruleSets[0];
+      if (ruleSet) {
+        const generated = generateAnnualObligations({
+          merchant,
+          establishment,
+          year,
+          ruleSet,
+          now: nowIso,
+        });
+        for (const item of generated) {
+          db.obligations.push({
+            ...item,
+            id: `obl-${randomUUID().slice(0, 8)}`,
+          });
+        }
+      }
+
+      syncSupervisionUsers(db);
+      audit(
+        db,
+        user.phone,
+        "auth.register",
+        "User",
+        user.id,
+        `Inscription de ${user.fullName} (${merchant.name}, NIU ${merchant.niu}, ${merchant.regime}).`,
+      );
+
+      const session = issueUserSession(db, user, tokenHash, now, nowIso);
+      return { ok: true, data: { rawToken, session, user, merchant } };
     },
   );
 
@@ -695,24 +799,7 @@ export async function loginDemoAccount(
     if (user.status === "suspended") {
       throw new Error("Ce compte est suspendu.");
     }
-    const membership = db.memberships.find(
-      (m) => m.userId === user.id && m.status === "active",
-    );
-    const activeMerchantId = user.merchantId ?? membership?.merchantId;
-    const primaryEst =
-      db.establishments.find((est) => est.merchantId === activeMerchantId && est.isPrimary) ??
-      db.establishments.find((est) => est.merchantId === activeMerchantId);
-
-    const session: UserSession = {
-      id: `sess-${randomUUID()}`,
-      userId: user.id,
-      tokenHash,
-      activeMerchantId,
-      activeEstablishmentId: primaryEst?.id,
-      createdAt: nowIso,
-      expiresAt: new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString(),
-    };
-    db.sessions.unshift(session);
+    const session = issueUserSession(db, user, tokenHash, now, nowIso);
     audit(db, user.phone, "auth.demo_login", "User", user.id, `Connexion démo (${user.role}).`);
     return { rawToken, session, user };
   });

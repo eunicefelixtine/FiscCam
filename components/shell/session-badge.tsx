@@ -25,8 +25,8 @@ export function SessionBadge({
   session: SessionSummary | null;
   labels: {
     signIn: string;
+    signUp: string;
     logout: string;
-    notConnected: string;
   };
 }) {
   const router = useRouter();
@@ -34,19 +34,27 @@ export function SessionBadge({
 
   if (!session) {
     return (
-      <Link
-        href={`/${locale}/connexion`}
-        className="btn-secondary px-3 py-1.5 text-xs"
-      >
-        {labels.signIn}
-      </Link>
+      <div className="flex items-center gap-1.5">
+        <Link
+          href={`/${locale}/connexion`}
+          className="btn-secondary px-3 py-1.5 text-xs"
+        >
+          {labels.signIn}
+        </Link>
+        <Link
+          href={`/${locale}/inscription`}
+          className="btn-primary hidden px-3 py-1.5 text-xs sm:inline-flex"
+        >
+          {labels.signUp}
+        </Link>
+      </div>
     );
   }
 
   return (
     <div className="flex items-center gap-2">
       <Link
-        href={`/${locale}/profil`}
+        href={session.role === "ADMIN" ? `/${locale}/admin/comptes` : `/${locale}/profil`}
         className="hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs sm:inline-flex"
       >
         <span className="size-2 rounded-full bg-primary" aria-hidden />

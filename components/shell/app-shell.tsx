@@ -19,6 +19,7 @@ function navItems(
       space: [
         { href: p(""), label: dict.nav.home, exact: true },
         { href: p("/connexion"), label: dict.nav.connexion },
+        { href: p("/inscription"), label: dict.nav.inscription },
         { href: p("/fiches"), label: dict.nav.fiches },
       ] as NavItem[],
       activity: [{ href: p("/simulateur"), label: dict.nav.simulateur }] as NavItem[],
@@ -152,8 +153,8 @@ export function AppShell({
               session={session}
               labels={{
                 signIn: dict.auth.signIn,
+                signUp: dict.auth.signUp,
                 logout: dict.auth.logout,
-                notConnected: dict.auth.notConnected,
               }}
             />
             <ConnectivityBadge locale={locale} />

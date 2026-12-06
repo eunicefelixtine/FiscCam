@@ -8,7 +8,7 @@
 
 | Besoin | Écran / module | Preuve |
 | --- | --- | --- |
-| BF-01 — Inscription/connexion par téléphone camerounais + OTP SMS | `/[locale]/connexion` | `requestOtpChallenge`, `verifyOtpAndCreateSession`, `tests/accounts.test.ts` |
+| BF-01 — Inscription/connexion par téléphone camerounais + OTP SMS | `/[locale]/connexion`, `/[locale]/inscription` | `requestOtpChallenge`, `verifyLoginOtpAndCreateSession`, `verifyRegisterOtpAndCreateSession`, `tests/accounts.test.ts` |
 | BF-02 — Profil commerçant (raison sociale, NIU DGI validé, activité, ville, CDI) | `/[locale]/profil` | `niuSchema`, `updateMerchantProfile`, `tests/accounts.test.ts` |
 | BF-03 — Choix du régime (`IGS`, `REEL_SIMPLIFIE`, `REEL`) | `/[locale]/profil` | `merchantProfileSchema`, génération liée dans `lib/domain/obligations.ts` |
 | BF-04 — Modification du profil, déconnexion sécurisée, historisation | `/[locale]/profil`, header | `computeProfileDiff`, `ProfileChangeRecord`, `revokeSession` |
@@ -28,7 +28,7 @@
 
 ## 2. Parcours de démonstration
 
-1. **Connexion OTP & rôles (`/[locale]/connexion`)** : saisir un numéro camerounais (ex. `+237 670 00 00 01`) pour recevoir un code OTP affiché en mode sandbox local, ou utiliser les boutons de connexion rapide (`Propriétaire`, `Comptable`, `Caissier`, `Administrateur`).
+1. **Connexion & inscription OTP séparées (`/[locale]/connexion` et `/[locale]/inscription`)** : en connexion, saisir un numéro déjà enregistré (ex. `+237 670 00 00 01`) ou utiliser les boutons de connexion rapide (`Propriétaire`, `Comptable`, `Caissier`, `Administrateur`). En inscription, saisir l'identité fiscale complète (NIU, activité, ville, CDI, régime) puis confirmer par OTP.
 2. **Profil, NIU, multi-établissements & équipe (`/[locale]/profil`)** : modifier le régime ou le NIU (format `^[MP]\d{12}[A-Z]$`) et vérifier la ligne ajoutée dans l'historique d'audit ; créer un établissement secondaire ; inviter un collaborateur avec le rôle `ACCOUNTANT` ou `CASHIER` ; activer WhatsApp dans les préférences.
 3. **Obligations & pénalités (`/[locale]/obligations`)** : observer les 5 statuts dans les données de démonstration, générer les obligations d'une année selon le régime, ajouter une taxe communale manuellement, puis ouvrir une obligation en retard pour consulter l'estimation indicative de pénalité (`BF-15`).
 4. **Calendrier & moteur de rappels (`/[locale]/calendrier`)** : filtrer par mois/impôt/établissement, exécuter le moteur de rappels pour la date du jour (`J-7`, `J-3`, `J-1`, `J+1`), constater les notifications reçues puis relancer pour vérifier qu'aucun doublon n'est envoyé.

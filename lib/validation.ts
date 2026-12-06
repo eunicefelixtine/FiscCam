@@ -136,14 +136,23 @@ export const otpRequestSchema = z.object({
   phone: cameroonPhoneSchema,
 });
 
-export const otpVerifySchema = z.object({
+export const otpLoginVerifySchema = z.object({
   phone: cameroonPhoneSchema,
   code: z
     .string()
     .trim()
     .regex(/^\d{6}$/, "Le code OTP doit contenir 6 chiffres."),
-  fullName: z.string().trim().max(120).optional(),
-  city: z.string().trim().max(80).optional(),
+});
+
+export const otpRegisterVerifySchema = otpLoginVerifySchema.extend({
+  fullName: nonEmpty(120),
+  businessName: nonEmpty(120),
+  niu: niuSchema,
+  activity: nonEmpty(120),
+  city: nonEmpty(80),
+  taxOffice: nonEmpty(120),
+  regime: regimeSchema,
+  estimatedAnnualTurnover: z.number().int().min(0).max(10_000_000_000).default(0),
 });
 
 export const merchantProfileSchema = z.object({
@@ -228,7 +237,8 @@ export const broadcastSchema = z.object({
 });
 
 export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
-export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
+export type OtpLoginVerifyInput = z.infer<typeof otpLoginVerifySchema>;
+export type OtpRegisterVerifyInput = z.infer<typeof otpRegisterVerifySchema>;
 export type MerchantProfileInput = z.infer<typeof merchantProfileSchema>;
 export type EstablishmentInput = z.infer<typeof establishmentSchema>;
 export type MembershipInviteInput = z.infer<typeof membershipInviteSchema>;

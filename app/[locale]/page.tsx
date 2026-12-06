@@ -106,6 +106,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <Link href={primaryCtaHref} className="btn bg-white text-primary-dark hover:bg-white/90">
             {primaryCtaLabel}
           </Link>
+          {!isSignedIn ? (
+            <Link
+              href={`/${locale}/inscription`}
+              className="btn border border-white/40 bg-white/10 text-white hover:bg-white/20"
+            >
+              {dict.auth.signUp}
+            </Link>
+          ) : null}
           <Link
             href={`/${locale}/simulateur`}
             className="btn border border-white/30 text-white hover:bg-white/10"

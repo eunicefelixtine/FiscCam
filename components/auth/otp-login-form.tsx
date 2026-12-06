@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   demoSwitchAction,
   logoutAction,
-  requestOtpAction,
-  verifyOtpAction,
+  requestLoginOtpAction,
+  verifyLoginOtpAction,
 } from "@/app/actions/auth";
 import { Alert, Badge, Card, CardHeader } from "@/components/ui";
 import type { Locale } from "@/lib/i18n/config";
@@ -40,30 +41,9 @@ export function OtpLoginForm({
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("+237 670 00 00 01");
   const [code, setCode] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [city, setCity] = useState("Douala");
-  const [isNewUser, setIsNewUser] = useState(false);
   const [sandboxCode, setSandboxCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  function handleRequestOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSuccess(null);
-    startTransition(async () => {
-      const res = await requestOtpAction({ phone });
-      if (!res.ok) {
-        setError(res.errors.phone?.[0] ?? res.message);
-        return;
-      }
-      setPhone(res.data.phone);
-      setIsNewUser(res.data.isNewUser);
-      setSandboxCode(res.data.sandboxCode ?? null);
-      if (res.data.sandboxCode) setCode(res.data.sandboxCode);
-      setStep("code");
-    });
-  }
 
   function resolveDestination(role: string): string {
     if (nextPath) {
@@ -75,21 +55,31 @@ export function OtpLoginForm({
     return role === "ADMIN" ? `/${locale}/admin/comptes` : `/${locale}/profil`;
   }
 
+  function handleRequestOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    startTransition(async () => {
+      const res = await requestLoginOtpAction({ phone });
+      if (!res.ok) {
+        setError(res.errors.phone?.[0] ?? res.message);
+        return;
+      }
+      setPhone(res.data.phone);
+      setSandboxCode(res.data.sandboxCode ?? null);
+      if (res.data.sandboxCode) setCode(res.data.sandboxCode);
+      setStep("code");
+    });
+  }
+
   function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSuccess(null);
     startTransition(async () => {
-      const res = await verifyOtpAction({
-        phone,
-        code,
-        fullName: isNewUser ? fullName : undefined,
-        city: isNewUser ? city : undefined,
-      });
+      const res = await verifyLoginOtpAction({ phone, code });
       if (!res.ok) {
-        setError(
-          res.errors.code?.[0] ?? res.errors.phone?.[0] ?? res.message,
-        );
+        setError(res.errors.code?.[0] ?? res.errors.phone?.[0] ?? res.message);
         return;
       }
       setSuccess(
@@ -115,13 +105,14 @@ export function OtpLoginForm({
     });
   }
 
+  const registerHref = nextPath
+    ? `/${locale}/inscription?next=${encodeURIComponent(nextPath)}`
+    : `/${locale}/inscription`;
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
       <Card>
-        <CardHeader
-          title={dict.auth.title}
-          subtitle={dict.auth.subtitle}
-        />
+        <CardHeader title={dict.auth.title} subtitle={dict.auth.subtitle} />
         <div className="card-pad space-y-5">
           {currentSession ? (
             <Alert tone="success" title={dict.auth.connectedAs}>
@@ -199,37 +190,6 @@ export function OtpLoginForm({
                 />
               </div>
 
-              {isNewUser ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="otp-fullname" className="field-label">
-                      {dict.auth.fullNameLabel}
-                    </label>
-                    <input
-                      id="otp-fullname"
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Ex. Paul Biyong"
-                      className="field-input"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="otp-city" className="field-label">
-                      {dict.auth.cityLabel}
-                    </label>
-                    <input
-                      id="otp-city"
-                      type="text"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="Douala"
-                      className="field-input"
-                    />
-                  </div>
-                </div>
-              ) : null}
-
               <div className="flex flex-wrap items-center gap-3">
                 <button type="submit" disabled={pending} className="btn-primary">
                   {pending ? dict.auth.verifying : dict.auth.verifyCode}
@@ -248,14 +208,18 @@ export function OtpLoginForm({
               </div>
             </form>
           )}
+
+          <div className="border-t border-line pt-4 text-sm text-muted">
+            {dict.auth.noAccountPrompt}{" "}
+            <Link href={registerHref} className="link">
+              {dict.auth.signUp}
+            </Link>
+          </div>
         </div>
       </Card>
 
       <Card>
-        <CardHeader
-          title={dict.auth.demoTitle}
-          subtitle={dict.auth.demoSubtitle}
-        />
+        <CardHeader title={dict.auth.demoTitle} subtitle={dict.auth.demoSubtitle} />
         <div className="card-pad space-y-3">
           {demoAccounts.map((acc) => (
             <div

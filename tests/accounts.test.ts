@@ -11,7 +11,7 @@ import {
 } from "@/lib/validation";
 
 /**
- * Tests d'intégration comptes, OTP, NIU, profil et établissements (BF-01 à BF-05).
+ * Tests d'intégration comptes, OTP séparé (connexion vs inscription), NIU, profil et établissements (BF-01 à BF-05).
  */
 let tempDir = "";
 let originalCwd = "";
@@ -48,59 +48,85 @@ describe("validation téléphone camerounais et NIU (BF-01, BF-02)", () => {
   });
 });
 
-describe("cycle OTP et sessions révocables (BF-01, BF-04)", () => {
-  it("inscrit un nouveau commerçant par OTP, crée une session puis la révoque à la déconnexion", async () => {
+describe("séparation connexion et inscription OTP + sessions révocables (BF-01, BF-02, BF-04)", () => {
+  it("refuse la connexion pour un numéro inconnu et refuse l'inscription pour un numéro déjà existant", async () => {
+    const repo = await repository();
+    await expect(
+      repo.requestOtpChallenge("+237 677 88 99 00", "login"),
+    ).rejects.toThrow(/aucun compte/i);
+
+    await expect(
+      repo.requestOtpChallenge("+237 670 00 00 01", "register"),
+    ).rejects.toThrow(/existe déjà/i);
+  });
+
+  it("inscrit un nouveau commerçant avec profil NIU/régime, génère ses obligations, puis permet la connexion et la déconnexion révoquée", async () => {
     const repo = await repository();
     const phone = "+237 677 88 99 00";
-    const req = await repo.requestOtpChallenge(phone);
-    expect(req.isNewUser).toBe(true);
-    expect(req.sandboxCode).toMatch(/^\d{6}$/);
+    const regReq = await repo.requestOtpChallenge(phone, "register");
+    expect(regReq.sandboxCode).toMatch(/^\d{6}$/);
 
-    const verified = await repo.verifyOtpAndCreateSession({
+    const registered = await repo.verifyRegisterOtpAndCreateSession({
       phone,
-      code: req.sandboxCode!,
-      fullName: "Commerce Test",
+      code: regReq.sandboxCode!,
+      fullName: "Samuel Ndongo",
+      businessName: "Établissements Ndongo",
+      niu: "P012345678999B",
+      activity: "Commerce général",
       city: "Douala",
+      taxOffice: "CDI Douala 1",
+      regime: "IGS",
+      estimatedAnnualTurnover: 4_500_000,
     });
-    expect(verified.isNewUser).toBe(true);
-    expect(verified.user.role).toBe("OWNER");
+    expect(registered.user.role).toBe("OWNER");
+    expect(registered.merchant.niu).toBe("P012345678999B");
 
-    const tokenHash = hashSessionToken(verified.rawToken);
-    const ctx = await repo.getSessionContextByTokenHash(tokenHash);
-    expect(ctx?.user.phone).toBe(phone);
-    expect(ctx?.merchant?.name).toBe("Commerce Test");
+    const regTokenHash = hashSessionToken(registered.rawToken);
+    const ctx = await repo.getSessionContextByTokenHash(regTokenHash);
+    expect(ctx?.merchant?.name).toBe("Établissements Ndongo");
+
+    // Des obligations annuelles ont été générées dès l'inscription
+    const obls = await repo.listObligationsWithStatus(registered.merchant.id);
+    expect(obls.length).toBeGreaterThanOrEqual(2);
+
+    // Déconnexion révoque la session
+    await repo.revokeSession(regTokenHash);
+    expect(await repo.getSessionContextByTokenHash(regTokenHash)).toBeNull();
+
+    // Connexion sur le compte désormais existant
+    const loginReq = await repo.requestOtpChallenge(phone, "login");
+    const loggedIn = await repo.verifyLoginOtpAndCreateSession({
+      phone,
+      code: loginReq.sandboxCode!,
+    });
+    expect(loggedIn.user.id).toBe(registered.user.id);
 
     // Rejeu du même OTP impossible
     await expect(
-      repo.verifyOtpAndCreateSession({ phone, code: req.sandboxCode! }),
+      repo.verifyLoginOtpAndCreateSession({ phone, code: loginReq.sandboxCode! }),
     ).rejects.toThrow(/actif/i);
-
-    // Déconnexion révoque la session
-    await repo.revokeSession(tokenHash);
-    const afterLogout = await repo.getSessionContextByTokenHash(tokenHash);
-    expect(afterLogout).toBeNull();
   });
 
-  it("bloque après dépassement des tentatives ou expiration", async () => {
+  it("bloque après dépassement des tentatives ou expiration à la connexion", async () => {
     const repo = await repository();
     const phone = "+237 670 00 00 01";
     const t0 = new Date("2026-12-06T10:00:00Z");
-    const req = await repo.requestOtpChallenge(phone, t0);
+    const req = await repo.requestOtpChallenge(phone, "login", t0);
 
     const wrongCode = req.sandboxCode === "000000" ? "111111" : "000000";
     for (let i = 0; i < 5; i++) {
       await expect(
-        repo.verifyOtpAndCreateSession({ phone, code: wrongCode }, t0),
+        repo.verifyLoginOtpAndCreateSession({ phone, code: wrongCode }, t0),
       ).rejects.toThrow(/incorrect/i);
     }
     await expect(
-      repo.verifyOtpAndCreateSession({ phone, code: req.sandboxCode! }, t0),
+      repo.verifyLoginOtpAndCreateSession({ phone, code: req.sandboxCode! }, t0),
     ).rejects.toThrow(/tentatives/i);
 
-    const req2 = await repo.requestOtpChallenge(phone, t0);
+    const req2 = await repo.requestOtpChallenge(phone, "login", t0);
     const expiredAt = new Date(t0.getTime() + 6 * 60 * 1000);
     await expect(
-      repo.verifyOtpAndCreateSession({ phone, code: req2.sandboxCode! }, expiredAt),
+      repo.verifyLoginOtpAndCreateSession({ phone, code: req2.sandboxCode! }, expiredAt),
     ).rejects.toThrow(/expiré/i);
   });
 });
