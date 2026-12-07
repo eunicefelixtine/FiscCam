@@ -13,8 +13,14 @@ function navItems(locale: Locale, dict: Dictionary) {
     { href: p("/simulateur"), label: dict.nav.simulateur },
     { href: p("/declaration"), label: dict.nav.declaration },
     { href: p("/operations"), label: dict.nav.operations },
+    { href: p("/paiements"), label: dict.nav.paiements },
+    { href: p("/paiements/mobile"), label: locale === "fr" ? "Mobile Money" : "Mobile Money" },
+    { href: p("/documents"), label: dict.nav.documents },
     { href: p("/factures"), label: dict.nav.factures },
     { href: p("/scan"), label: dict.nav.scan },
+    { href: p("/rapports"), label: dict.nav.rapports },
+    { href: p("/rapprochement"), label: dict.nav.rapprochement },
+    { href: p("/partages"), label: dict.nav.partages },
   ];
   const help: NavItem[] = [
     { href: p("/aide"), label: dict.nav.aide },

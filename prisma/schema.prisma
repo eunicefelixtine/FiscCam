@@ -103,7 +103,10 @@ model Merchant {
   expenses   Expense[]
   invoices   Invoice[]
   documents  Document[]
-  payments   Payment[]
+  payments     Payment[]
+  obligations  Obligation[]
+  shareLinks   ShareLink[]
+  statementEntries MobileMoneyStatementEntry[]
 
   @@index([regime])
 }
@@ -260,17 +263,44 @@ model InvoiceLine {
 
 // Modèles alimentés par les autres lots, consommés par la supervision (BF-44).
 model Payment {
-  id         String   @id @default(cuid())
-  merchantId String
-  amount     Int
-  date       DateTime @db.Date
-  method     String
-  reference  String?
-  createdAt  DateTime @default(now())
+  id           String   @id @default(cuid())
+  merchantId   String
+  obligationId String
+  amount       Int
+  date         DateTime @db.Date
+  method       String
+  reference    String?
+  proofKey     String?
+  proofName    String?
+  status       String   @default("recorded")
+  clientId     String   @unique
+  cancelledAt  DateTime?
+  cancelledBy  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  merchant   Merchant   @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  obligation Obligation @relation(fields: [obligationId], references: [id], onDelete: Cascade)
 
   @@index([merchantId, date])
+  @@index([obligationId, date])
+}
+
+model Obligation {
+  id          String   @id @default(cuid())
+  merchantId  String
+  taxType     String
+  period      String
+  dueDate     DateTime @db.Date
+  amountDue   Int
+  status      String   @default("due")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([merchantId, dueDate])
 }
 
 model Reminder {
@@ -287,13 +317,16 @@ model Reminder {
 }
 
 model Document {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   merchantId String
   type       String
   name       String
-  expiresAt  DateTime?
+  issuedAt   DateTime? @db.Date
+  expiresAt  DateTime? @db.Date
   fileKey    String
-  createdAt  DateTime @default(now())
+  fileName   String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
 
@@ -314,4 +347,34 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+model ShareLink {
+  id        String   @id @default(cuid())
+  merchantId String
+  scope     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId, expiresAt])
+}
+
+model MobileMoneyStatementEntry {
+  id        String   @id @default(cuid())
+  merchantId String
+  date      DateTime @db.Date
+  amount    Int
+  reference String
+  status    String   @default("proposed")
+  paymentId String?
+  createdAt DateTime @default(now())
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, reference])
+  @@index([merchantId, date])
 }

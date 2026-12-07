@@ -84,10 +84,51 @@ export const offlineBatchSchema = z.object({
     .default([]),
 });
 
+export const paymentSchema = z.object({
+  obligationId: nonEmpty(80),
+  amount: z.number().int().positive().max(10_000_000_000),
+  date: isoDate,
+  method: z.enum(["cash", "bank", "mobile_money"]),
+  reference: z.string().trim().max(100).optional(),
+  proofKey: z.string().trim().max(500).optional(),
+  proofName: z.string().trim().max(160).optional(),
+  clientId: z.string().trim().max(80).optional(),
+});
+
+export const paymentUpdateSchema = z.object({
+  amount: z.number().int().positive().max(10_000_000_000),
+  date: isoDate,
+  method: z.enum(["cash", "bank", "mobile_money"]),
+  reference: z.string().trim().max(100).optional(),
+  proofKey: z.string().trim().max(500).optional(),
+  proofName: z.string().trim().max(160).optional(),
+});
+
+export const documentInputSchema = z.object({
+  type: z.enum(["attestation", "patente", "declaration", "quittance", "other"]),
+  name: nonEmpty(160),
+  fileKey: nonEmpty(500),
+  fileName: nonEmpty(160),
+  issuedAt: isoDate.optional(),
+  expiresAt: isoDate.optional(),
+});
+
+export const paymentFilterSchema = z.object({
+  taxType: z.string().trim().max(80).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  status: z.enum(["all", "recorded", "cancelled"]).optional(),
+  search: z.string().trim().max(120).optional(),
+});
+
 export type RuleSetInput = z.infer<typeof ruleSetInputSchema>;
 export type SaleInput = z.infer<typeof saleSchema>;
 export type ExpenseInput = z.infer<typeof expenseSchema>;
 export type InvoiceInput = z.infer<typeof invoiceInputSchema>;
+export type PaymentInput = z.infer<typeof paymentSchema>;
+export type PaymentUpdateInput = z.infer<typeof paymentUpdateSchema>;
+export type DocumentInput = z.infer<typeof documentInputSchema>;
+export type PaymentFilterInput = z.infer<typeof paymentFilterSchema>;
 
 /** Résultat uniforme des Server Actions, consommé par les formulaires. */
 export type ActionResult<T = void> =

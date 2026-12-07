@@ -223,3 +223,53 @@ export interface AssistantAnswer {
   sources: string[];
   suggestions: { id: string; questionFr: string; questionEn: string }[];
 }
+
+/* ------------------------------------------------------------------ */
+/* Paiements, documents et tableau de bord (lot Arielle)               */
+/* ------------------------------------------------------------------ */
+
+export type PaymentMethod = "cash" | "bank" | "mobile_money";
+export type ObligationStatus = "upcoming" | "due" | "paid" | "partially_paid" | "late" | "cancelled";
+export type DocumentType = "attestation" | "patente" | "declaration" | "quittance" | "other";
+
+export interface Obligation {
+  id: string;
+  taxType: string;
+  taxTypeLabelFr: string;
+  taxTypeLabelEn: string;
+  period: string;
+  dueDate: string;
+  amountDue: Money;
+  status: ObligationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Payment {
+  id: string;
+  obligationId: string;
+  amount: Money;
+  date: string;
+  method: PaymentMethod;
+  reference?: string;
+  proofKey?: string;
+  proofName?: string;
+  status: "recorded" | "cancelled";
+  clientId: string;
+  createdAt: string;
+  updatedAt: string;
+  cancelledAt?: string;
+  cancelledBy?: string;
+}
+
+export interface Document {
+  id: string;
+  type: DocumentType;
+  name: string;
+  fileKey: string;
+  fileName: string;
+  expiresAt?: string;
+  issuedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -4,15 +4,18 @@ import { randomUUID } from "node:crypto";
 import type {
   AuditLog,
   ExpenseOperation,
-  Invoice,
   SaleOperation,
   TaxRuleSet,
+  Invoice,
+  Document,
+  Obligation,
+  Payment,
 } from "@/lib/domain/types";
 import { buildInvoice, nextInvoiceNumber } from "@/lib/domain/operations";
 import { pickRuleSetForYear } from "@/lib/domain/tax";
 import { computeSupervisionMetrics, type SupervisionMetrics } from "@/lib/domain/supervision";
 import { createSeedDatabase, type FiscalDatabase } from "@/lib/data/demo";
-import type { ExpenseInput, InvoiceInput, RuleSetInput, SaleInput } from "@/lib/validation";
+import type { DocumentInput, ExpenseInput, InvoiceInput, PaymentInput, PaymentUpdateInput, RuleSetInput, SaleInput } from "@/lib/validation";
 import { getCategory } from "@/lib/domain/operations";
 
 /**
@@ -49,6 +52,9 @@ async function read(): Promise<FiscalDatabase> {
   parsed.reminders ??= [];
   parsed.payments ??= [];
   parsed.auditLogs ??= [];
+  parsed.ariellePayments ??= [];
+  parsed.obligations ??= [];
+  parsed.documents ??= [];
   return parsed;
 }
 
@@ -385,11 +391,154 @@ export async function getSupervisionMetrics(): Promise<SupervisionMetrics> {
   return computeSupervisionMetrics({
     users: db.users,
     reminders: db.reminders,
-    payments: db.payments,
+    payments: [
+      ...db.payments,
+      ...db.ariellePayments
+        .filter((payment) => payment.status === "recorded")
+        .map((payment) => ({ id: payment.id, amount: payment.amount, date: payment.date })),
+    ],
     operations: [
       ...db.sales.map((sale) => ({ createdAt: sale.createdAt })),
       ...db.expenses.map((expense) => ({ createdAt: expense.createdAt })),
     ],
     invoices: db.invoices.map((invoice) => ({ totalTTC: invoice.totalTTC, date: invoice.date })),
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Paiements, historique, documents (lot Arielle — BF-16 à BF-26)     */
+/* ------------------------------------------------------------------ */
+
+export async function listObligations(): Promise<Obligation[]> {
+  const db = await read();
+  return [...db.obligations].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+}
+
+export async function listPayments(obligationId?: string): Promise<Payment[]> {
+  const db = await read();
+  const items = obligationId
+    ? db.ariellePayments.filter((payment) => payment.obligationId === obligationId)
+    : db.ariellePayments;
+  return [...items].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function getPayment(id: string): Promise<Payment | null> {
+  const db = await read();
+  return db.ariellePayments.find((payment) => payment.id === id) ?? null;
+}
+
+export async function createPayment(input: PaymentInput, actor = "usager-demo"):
+  Promise<Payment> {
+  return mutate((db) => {
+    const obligation = db.obligations.find((item) => item.id === input.obligationId);
+    if (!obligation) throw new Error("Obligation introuvable.");
+    const now = new Date().toISOString();
+    const payment: Payment = {
+      id: randomUUID(),
+      obligationId: input.obligationId,
+      amount: input.amount,
+      date: input.date,
+      method: input.method,
+      reference: input.reference,
+      proofKey: input.proofKey,
+      proofName: input.proofName,
+      status: "recorded",
+      clientId: input.clientId ?? randomUUID(),
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const existing = db.ariellePayments.find((item) => item.clientId === payment.clientId);
+    if (existing) return existing;
+
+    db.ariellePayments.push(payment);
+    audit(db, actor, "payment.create", "Payment", payment.id,
+      `Paiement de ${payment.amount} FCFA enregistré pour ${obligation.taxType}, échéance ${obligation.period}.`);
+    return payment;
+  });
+}
+
+export async function updatePayment(id: string, input: PaymentUpdateInput, actor = "usager-demo"):
+  Promise<Payment> {
+  return mutate((db) => {
+    const payment = db.ariellePayments.find((item) => item.id === id);
+    if (!payment) throw new Error("Paiement introuvable.");
+    if (payment.status === "cancelled") throw new Error("Un paiement annulé ne peut pas être modifié.");
+
+    const before = JSON.stringify({ amount: payment.amount, date: payment.date, method: payment.method, reference: payment.reference });
+    Object.assign(payment, input, { updatedAt: new Date().toISOString() });
+    const after = JSON.stringify({ amount: payment.amount, date: payment.date, method: payment.method, reference: payment.reference });
+    audit(db, actor, "payment.update", "Payment", payment.id,
+      `Modification du paiement ${before === after ? "sans changement identifié" : "des informations financières"}.`);
+    return payment;
+  });
+}
+
+export async function cancelPayment(id: string, actor = "usager-demo"): Promise<Payment> {
+  return mutate((db) => {
+    const payment = db.ariellePayments.find((item) => item.id === id);
+    if (!payment) throw new Error("Paiement introuvable.");
+    if (payment.status === "cancelled") return payment;
+
+    const now = new Date().toISOString();
+    payment.status = "cancelled";
+    payment.cancelledAt = now;
+    payment.cancelledBy = actor;
+    payment.updatedAt = now;
+    audit(db, actor, "payment.cancel", "Payment", payment.id,
+      `Paiement de ${payment.amount} FCFA annulé. Le montant est retiré du solde.`);
+    return payment;
+  });
+}
+
+export async function listDocuments(): Promise<Document[]> {
+  const db = await read();
+  return [...db.documents].sort((a, b) => (b.createdAt < a.createdAt ? -1 : 1));
+}
+
+export async function getDocument(id: string): Promise<Document | null> {
+  const db = await read();
+  return db.documents.find((document) => document.id === id) ?? null;
+}
+
+export async function createDocument(input: DocumentInput, actor = "usager-demo"): Promise<Document> {
+  return mutate((db) => {
+    const now = new Date().toISOString();
+    const document: Document = {
+      id: randomUUID(),
+      type: input.type,
+      name: input.name,
+      fileKey: input.fileKey,
+      fileName: input.fileName,
+      issuedAt: input.issuedAt,
+      expiresAt: input.expiresAt,
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.documents.push(document);
+    audit(db, actor, "document.create", "Document", document.id,
+      `Ajout du document « ${document.name} » (${document.type}).`);
+    return document;
+  });
+}
+
+export async function updateDocument(id: string, input: DocumentInput, actor = "usager-demo"): Promise<Document> {
+  return mutate((db) => {
+    const document = db.documents.find((item) => item.id === id);
+    if (!document) throw new Error("Document introuvable.");
+    Object.assign(document, input, { updatedAt: new Date().toISOString() });
+    audit(db, actor, "document.update", "Document", document.id,
+      `Modification des métadonnées du document « ${document.name} ».`);
+    return document;
+  });
+}
+
+export async function deleteDocument(id: string, actor = "usager-demo"): Promise<void> {
+  await mutate((db) => {
+    const document = db.documents.find((item) => item.id === id);
+    if (!document) throw new Error("Document introuvable.");
+    db.documents = db.documents.filter((item) => item.id !== id);
+    audit(db, actor, "document.delete", "Document", id,
+      `Suppression du document « ${document.name} ».`);
   });
 }

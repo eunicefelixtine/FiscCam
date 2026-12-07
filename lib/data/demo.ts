@@ -1,4 +1,4 @@
-import type { AuditLog, ExpenseOperation, Invoice, SaleOperation } from "@/lib/domain/types";
+import type { AuditLog, Document, ExpenseOperation, Invoice, Obligation, Payment, SaleOperation } from "@/lib/domain/types";
 import type { SupervisionPayment, SupervisionReminder, SupervisionUser } from "@/lib/domain/supervision";
 import { seedRuleSets } from "./rules";
 
@@ -12,6 +12,9 @@ export interface FiscalDatabase {
   users: SupervisionUser[];
   reminders: SupervisionReminder[];
   payments: SupervisionPayment[];
+  ariellePayments: Payment[];
+  obligations: Obligation[];
+  documents: Document[];
   seededAt: string;
 }
 
@@ -150,6 +153,74 @@ export function createSeedDatabase(): FiscalDatabase {
     },
   ];
 
+  const obligations: Obligation[] = [
+    {
+      id: "obligation-igs-2026",
+      taxType: "IGS",
+      taxTypeLabelFr: "Impôt général synthétique",
+      taxTypeLabelEn: "Synthetic General Tax",
+      period: "2026",
+      dueDate: "2026-04-30",
+      amountDue: 250_000,
+      status: "late",
+      createdAt: "2026-01-05T09:00:00.000Z",
+      updatedAt: "2026-11-20T09:00:00.000Z",
+    },
+    {
+      id: "obligation-tva-t3-2026",
+      taxType: "TVA",
+      taxTypeLabelFr: "Taxe sur la valeur ajoutée",
+      taxTypeLabelEn: "Value Added Tax",
+      period: "T3 2026",
+      dueDate: "2026-11-15",
+      amountDue: 180_000,
+      status: "partially_paid",
+      createdAt: "2026-09-30T09:00:00.000Z",
+      updatedAt: "2026-11-20T09:00:00.000Z",
+    },
+    {
+      id: "obligation-patente-2027",
+      taxType: "PATENTE",
+      taxTypeLabelFr: "Patente",
+      taxTypeLabelEn: "Business licence",
+      period: "2027",
+      dueDate: "2027-03-31",
+      amountDue: 95_000,
+      status: "due",
+      createdAt: "2026-11-10T09:00:00.000Z",
+      updatedAt: "2026-11-20T09:00:00.000Z",
+    },
+  ];
+
+  const ariellePayments: Payment[] = [
+    {
+      id: "payment-seed-1",
+      obligationId: "obligation-tva-t3-2026",
+      amount: 60_000,
+      date: "2026-10-20",
+      method: "bank",
+      reference: "VIR-20261020-0042",
+      status: "recorded",
+      clientId: "seed-payment-1",
+      createdAt: "2026-10-20T10:00:00.000Z",
+      updatedAt: "2026-10-20T10:00:00.000Z",
+    },
+  ];
+
+  const documents: Document[] = [
+    {
+      id: "document-seed-1",
+      type: "patente",
+      name: "Patente 2026",
+      fileKey: "local/demo/patente-2026.pdf",
+      fileName: "patente-2026.pdf",
+      issuedAt: "2026-01-10",
+      expiresAt: "2027-01-10",
+      createdAt: "2026-01-10T10:00:00.000Z",
+      updatedAt: "2026-01-10T10:00:00.000Z",
+    },
+  ];
+
   return {
     ruleSets: seedRuleSets(),
     sales,
@@ -159,6 +230,9 @@ export function createSeedDatabase(): FiscalDatabase {
     users,
     reminders,
     payments,
+    ariellePayments,
+    obligations,
+    documents,
     seededAt: now.toISOString(),
   };
 }
