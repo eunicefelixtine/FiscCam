@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getDictionary, getRegimeLabel } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/config";
 import { listRuleSets } from "@/lib/store/repository";
-import { Badge, Card, Disclaimer, PageHeader, SectionLink } from "@/components/ui";
+import { Badge, Card, Disclaimer, SectionLink } from "@/components/ui";
 import { formatDate } from "@/lib/domain/money";
 import { nextDeadline } from "@/lib/domain/tax";
 

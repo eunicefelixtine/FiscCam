@@ -16,7 +16,6 @@ export function recalculerObligation(
   now = new Date(),
 ): Obligation {
   const paid = paidForObligation(obligation.id, payments);
-  const balance = Math.max(0, obligation.amountDue - paid);
   let status: ObligationStatus;
 
   if (obligation.status === "cancelled") {
