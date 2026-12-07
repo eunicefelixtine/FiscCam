@@ -491,6 +491,11 @@ export async function requestOtpChallenge(
           "Ce compte est suspendu. Contactez un administrateur FiscCam.",
         );
       }
+      if (!hasActiveMerchantAccess(db, existingAccount)) {
+        throw new Error(
+          "Votre accès à cet espace a été révoqué. Contactez le propriétaire ou un administrateur.",
+        );
+      }
     } else if (existingAccount) {
       throw new Error(
         "Un compte existe déjà pour ce numéro. Connectez-vous plutôt.",
@@ -566,6 +571,39 @@ function consumeOtpChallenge(
   return { ok: true };
 }
 
+function hasActiveMerchantAccess(db: FiscalDatabase, user: AccountUser): boolean {
+  if (user.role === "ADMIN") return true;
+  if (db.merchants.some((m) => m.ownerUserId === user.id)) return true;
+  return db.memberships.some((m) => m.userId === user.id && m.status === "active");
+}
+
+function resolveActiveMerchantIdForUser(
+  db: FiscalDatabase,
+  user: AccountUser,
+  preferredMerchantId?: string,
+): string | undefined {
+  if (user.role === "ADMIN") {
+    return preferredMerchantId ?? user.merchantId;
+  }
+  const activeMemberships = db.memberships.filter(
+    (m) => m.userId === user.id && m.status === "active",
+  );
+  if (preferredMerchantId) {
+    const ownsPreferred = db.merchants.some(
+      (m) => m.id === preferredMerchantId && m.ownerUserId === user.id,
+    );
+    const hasPreferredMembership = activeMemberships.some(
+      (m) => m.merchantId === preferredMerchantId,
+    );
+    if (ownsPreferred || hasPreferredMembership) {
+      return preferredMerchantId;
+    }
+  }
+  const owned = db.merchants.find((m) => m.ownerUserId === user.id);
+  if (owned) return owned.id;
+  return activeMemberships[0]?.merchantId;
+}
+
 function issueUserSession(
   db: FiscalDatabase,
   user: AccountUser,
@@ -573,10 +611,7 @@ function issueUserSession(
   now: Date,
   nowIso: string,
 ): UserSession {
-  const membership = db.memberships.find(
-    (m) => m.userId === user.id && m.status === "active",
-  );
-  const activeMerchantId = user.merchantId ?? membership?.merchantId;
+  const activeMerchantId = resolveActiveMerchantIdForUser(db, user, user.merchantId);
   const primaryEst =
     db.establishments.find(
       (est) => est.merchantId === activeMerchantId && est.isPrimary,
@@ -627,6 +662,13 @@ export async function verifyLoginOtpAndCreateSession(
         return {
           ok: false,
           errorMessage: "Ce compte est suspendu. Contactez un administrateur.",
+        };
+      }
+      if (!hasActiveMerchantAccess(db, user)) {
+        return {
+          ok: false,
+          errorMessage:
+            "Votre accès à cet espace a été révoqué. Contactez le propriétaire ou un administrateur.",
         };
       }
       audit(db, user.phone, "auth.login", "User", user.id, `Connexion OTP de ${user.phone}.`);
@@ -799,6 +841,11 @@ export async function loginDemoAccount(
     if (user.status === "suspended") {
       throw new Error("Ce compte est suspendu.");
     }
+    if (!hasActiveMerchantAccess(db, user)) {
+      throw new Error(
+        "Votre accès à cet espace a été révoqué. Contactez le propriétaire ou un administrateur.",
+      );
+    }
     const session = issueUserSession(db, user, tokenHash, now, nowIso);
     audit(db, user.phone, "auth.demo_login", "User", user.id, `Connexion démo (${user.role}).`);
     return { rawToken, session, user };
@@ -825,17 +872,20 @@ export async function getSessionContextByTokenHash(
 
   const user = db.accounts.find((acc) => acc.id === session.userId);
   if (!user || user.status === "suspended") return null;
+  if (!hasActiveMerchantAccess(db, user)) return null;
 
+  const merchantId = resolveActiveMerchantIdForUser(db, user, session.activeMerchantId);
   const membership =
     db.memberships.find(
       (m) =>
         m.userId === user.id &&
         m.status === "active" &&
-        (!session.activeMerchantId || m.merchantId === session.activeMerchantId),
+        (!merchantId || m.merchantId === merchantId),
     ) ?? null;
 
-  const merchantId = session.activeMerchantId ?? user.merchantId ?? membership?.merchantId;
-  const merchant = db.merchants.find((m) => m.id === merchantId) ?? null;
+  const merchant = merchantId
+    ? db.merchants.find((m) => m.id === merchantId) ?? null
+    : null;
   const establishments = merchant
     ? db.establishments.filter((est) => est.merchantId === merchant.id)
     : [];
@@ -1079,6 +1129,9 @@ export async function inviteMerchantMember(
     if (existing) {
       existing.role = input.role;
       existing.status = "active";
+      user.merchantId ??= merchantId;
+      user.role = input.role;
+      user.updatedAt = nowIso;
       audit(
         db,
         actor,
@@ -1099,6 +1152,7 @@ export async function inviteMerchantMember(
       status: "active",
       createdAt: nowIso,
     };
+    user.merchantId ??= merchantId;
     db.memberships.push(membership);
     audit(
       db,
@@ -1126,10 +1180,19 @@ export async function revokeMerchantMember(
     if (merchant && membership.userId === merchant.ownerUserId) {
       throw new Error("Impossible de révoquer le propriétaire principal.");
     }
+    const nowIso = new Date().toISOString();
     membership.status = "revoked";
+    const user = db.accounts.find((acc) => acc.id === membership.userId);
+    if (user && user.merchantId === merchantId) {
+      const nextActive = db.memberships.find(
+        (m) => m.userId === user.id && m.status === "active",
+      );
+      user.merchantId = nextActive?.merchantId;
+      user.updatedAt = nowIso;
+    }
     for (const s of db.sessions) {
       if (s.userId === membership.userId && s.activeMerchantId === merchantId && !s.revokedAt) {
-        s.revokedAt = new Date().toISOString();
+        s.revokedAt = nowIso;
       }
     }
     audit(

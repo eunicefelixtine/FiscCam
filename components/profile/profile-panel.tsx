@@ -110,7 +110,7 @@ export function ProfilePanel({
         tone: "success",
         text:
           res.data.changedCount > 0
-            ? `${dict.common.saved} (${res.data.changedCount} champ(s) historisé(s))`
+            ? `${dict.common.saved} (${res.data.changedCount} ${locale === "fr" ? "champ(s) historisé(s)" : "field(s) recorded"})`
             : dict.common.saved,
       });
       router.refresh();

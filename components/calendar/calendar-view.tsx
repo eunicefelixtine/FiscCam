@@ -131,10 +131,16 @@ export function CalendarView({
             >
               <option value="all">{dict.common.all}</option>
               <option value="IGS">IGS</option>
-              <option value="PATENTE">Patente</option>
-              <option value="REEL_SIMPLIFIE_ACOMPTE">Réel simplifié</option>
-              <option value="TAXE_COMMUNALE">Taxe communale</option>
-              <option value="REEL_MENSUEL">Mensuelle</option>
+              <option value="PATENTE">{locale === "fr" ? "Patente" : "Business licence"}</option>
+              <option value="REEL_SIMPLIFIE_ACOMPTE">
+                {locale === "fr" ? "Réel simplifié" : "Simplified actual"}
+              </option>
+              <option value="TAXE_COMMUNALE">
+                {locale === "fr" ? "Taxe communale" : "Municipal tax"}
+              </option>
+              <option value="REEL_MENSUEL">
+                {locale === "fr" ? "Mensuelle" : "Monthly"}
+              </option>
             </select>
           </div>
           <div>

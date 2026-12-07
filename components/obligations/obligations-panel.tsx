@@ -234,12 +234,20 @@ export function ObligationsPanel({
               >
                 <option value="all">{dict.common.all}</option>
                 <option value="IGS">IGS</option>
-                <option value="PATENTE">Patente</option>
-                <option value="REEL_SIMPLIFIE_ACOMPTE">Réel simplifié (acompte)</option>
-                <option value="REEL_SIMPLIFIE_SOLDE">Réel simplifié (solde)</option>
-                <option value="TAXE_COMMUNALE">Taxe communale</option>
-                <option value="REEL_MENSUEL">Déclaration mensuelle</option>
-                <option value="AUTRE">Autre</option>
+                <option value="PATENTE">{locale === "fr" ? "Patente" : "Business licence"}</option>
+                <option value="REEL_SIMPLIFIE_ACOMPTE">
+                  {locale === "fr" ? "Réel simplifié (acompte)" : "Simplified actual (installment)"}
+                </option>
+                <option value="REEL_SIMPLIFIE_SOLDE">
+                  {locale === "fr" ? "Réel simplifié (solde)" : "Simplified actual (balance)"}
+                </option>
+                <option value="TAXE_COMMUNALE">
+                  {locale === "fr" ? "Taxe communale" : "Municipal tax"}
+                </option>
+                <option value="REEL_MENSUEL">
+                  {locale === "fr" ? "Déclaration mensuelle" : "Monthly return"}
+                </option>
+                <option value="AUTRE">{locale === "fr" ? "Autre" : "Other"}</option>
               </select>
             </div>
           </div>
@@ -307,10 +315,12 @@ export function ObligationsPanel({
                   onChange={(e) => setManualType(e.target.value as TaxObligationType)}
                   className="field-input"
                 >
-                  <option value="TAXE_COMMUNALE">Taxe communale</option>
-                  <option value="PATENTE">Patente</option>
+                  <option value="TAXE_COMMUNALE">
+                    {locale === "fr" ? "Taxe communale" : "Municipal tax"}
+                  </option>
+                  <option value="PATENTE">{locale === "fr" ? "Patente" : "Business licence"}</option>
                   <option value="IGS">IGS</option>
-                  <option value="AUTRE">Autre</option>
+                  <option value="AUTRE">{locale === "fr" ? "Autre" : "Other"}</option>
                 </select>
               </div>
               <div>

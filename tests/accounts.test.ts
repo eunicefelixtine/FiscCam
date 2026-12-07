@@ -177,4 +177,38 @@ describe("profil, historisation et multi-établissements (BF-02 à BF-05)", () =
     const bundle = await repo.getMerchantBundle("m1");
     expect(bundle?.establishments.some((e) => e.id === created.id)).toBe(false);
   });
+
+  it("révoque un collaborateur d'équipe (BF-06), bloque sa reconnexion puis permet sa réactivation", async () => {
+    const repo = await repository();
+    const login = await repo.loginDemoAccount("u2");
+    const tokenHash = hashSessionToken(login.rawToken);
+    expect(await repo.getSessionContextByTokenHash(tokenHash)).not.toBeNull();
+
+    // Révocation de Marie-Claire (mem-2)
+    await repo.revokeMerchantMember("m1", "mem-2", "u1");
+
+    // Session active immédiatement invalide
+    expect(await repo.getSessionContextByTokenHash(tokenHash)).toBeNull();
+
+    // Reconnexion OTP et démo refusées tant que révoqué
+    await expect(
+      repo.requestOtpChallenge("+237 670 00 00 20", "login"),
+    ).rejects.toThrow(/révoqué/i);
+    await expect(repo.loginDemoAccount("u2")).rejects.toThrow(/révoqué/i);
+
+    // Ré-invitation rétablit l'accès
+    await repo.inviteMerchantMember(
+      "m1",
+      {
+        phone: "+237 670 00 00 20",
+        fullName: "Marie-Claire Ngo",
+        role: "ACCOUNTANT",
+      },
+      "u1",
+    );
+    const reLogin = await repo.loginDemoAccount("u2");
+    const reCtx = await repo.getSessionContextByTokenHash(hashSessionToken(reLogin.rawToken));
+    expect(reCtx?.effectiveRole).toBe("ACCOUNTANT");
+    expect(reCtx?.merchant?.id).toBe("m1");
+  });
 });
