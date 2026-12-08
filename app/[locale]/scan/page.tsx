@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isLocale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { PageHeader } from "@/components/ui";
+import { ScanForm } from "@/components/scan/scan-form";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return { title: getDictionary(locale).scan.title };
+}
+
+export default async function ScanPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const dict = getDictionary(locale);
+
+  return (
+    <>
+      <PageHeader eyebrow={dict.nav.scan} title={dict.scan.title} subtitle={dict.scan.subtitle} />
+      <ScanForm locale={locale} dict={dict} />
+    </>
+  );
+}

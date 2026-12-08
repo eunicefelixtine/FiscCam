@@ -1,0 +1,20 @@
+{
+  "name": "FiscCam — Gestion fiscale",
+  "short_name": "FiscCam",
+  "description": "Suivi fiscal et estimation d'impôt pour les commerçants camerounais.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/fr",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f2",
+  "theme_color": "#0b7a4b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

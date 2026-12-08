@@ -1,0 +1,380 @@
+// Schéma cible Prisma (PostgreSQL) — contrat d'intégration.
+//
+// Le lot TSEFACK Klein fonctionne aujourd'hui avec un dépôt JSON
+// (`lib/store/repository.ts`) afin d'être livrable et testable sans base.
+// Ce schéma décrit la persistance cible pour l'intégration finale
+// (NZEUTEM Eunice) : les colonnes marquées « lot Klein » sont produites par
+// les modules BF-27 à BF-34, BF-38 à BF-41 et BF-44.
+//
+// Migrer = remplacer l'implémentation du dépôt par un adaptateur Prisma
+// exposant les mêmes fonctions (listRuleSets, publishRuleSet, syncOfflineBatch,
+// createInvoice, getSupervisionMetrics, ...).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Locale {
+  FR
+  EN
+}
+
+enum Role {
+  OWNER
+  ACCOUNTANT
+  CASHIER
+  ADMIN
+}
+
+enum Regime {
+  IGS
+  REEL_SIMPLIFIE
+  REEL
+}
+
+enum RuleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum RuleAction {
+  CREATE
+  UPDATE
+  PUBLISH
+  ARCHIVE
+}
+
+enum OperationKind {
+  SALE
+  EXPENSE
+}
+
+enum Deductibility {
+  FULL
+  PARTIAL
+  NONE
+}
+
+enum ReminderChannel {
+  SMS
+  PUSH
+  WHATSAPP
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  role      Role     @default(OWNER)
+  locale    Locale   @default(FR)
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  merchant   Merchant?
+  auditLogs  AuditLog[]
+  reminders  Reminder[]
+  createdRules TaxRuleSet[] @relation("RuleAuthor")
+}
+
+model Merchant {
+  id        String  @id @default(cuid())
+  userId    String  @unique
+  name      String
+  niu       String? @unique
+  activity  String?
+  city      String?
+  taxOffice String?
+  regime    Regime  @default(IGS)
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sales      Sale[]
+  expenses   Expense[]
+  invoices   Invoice[]
+  documents  Document[]
+  payments     Payment[]
+  obligations  Obligation[]
+  shareLinks   ShareLink[]
+  statementEntries MobileMoneyStatementEntry[]
+
+  @@index([regime])
+}
+
+model TaxRuleSet {
+  id          String     @id @default(cuid())
+  year        Int
+  version     Int
+  status      RuleStatus @default(DRAFT)
+  source      String
+  sourceDate  DateTime
+  notesFr     String     @default("")
+  notesEn     String     @default("")
+  createdById String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // lot Klein — paramètres du réel simplifié et de la TVA
+  reelSimplifieRate    Decimal @db.Decimal(6, 4)
+  reelSimplifieMinimum Int
+  tvaRate              Decimal @db.Decimal(6, 4)
+
+  // lot Klein — pénalités (BF-15, calculées par le lot Comptes)
+  penaltyMonthlyRate Decimal @db.Decimal(6, 4)
+  penaltyMaxRate     Decimal @db.Decimal(6, 4)
+  penaltyGraceDays   Int     @default(30)
+
+  // lot Klein — échéances paramétrables
+  igsDeadlineDay   Int @default(30)
+  igsDeadlineMonth Int @default(4)
+  quarterlyDay     Int @default(15)
+  quarterlyMonth   Int @default(1)
+
+  createdBy User?        @relation("RuleAuthor", fields: [createdById], references: [id])
+  brackets  TaxBracket[]
+  actions   RuleAudit[]
+
+  @@unique([year, version])
+  @@index([year, status])
+}
+
+model TaxBracket {
+  id        String     @id @default(cuid())
+  ruleSetId String
+  upTo      Int? // null = dernière tranche ouverte
+  amount    Int
+  labelFr   String
+  labelEn   String
+  position  Int        @default(0)
+
+  ruleSet TaxRuleSet @relation(fields: [ruleSetId], references: [id], onDelete: Cascade)
+
+  @@index([ruleSetId])
+}
+
+model RuleAudit {
+  id        String     @id @default(cuid())
+  ruleSetId String
+  actorId   String?
+  actor     String
+  action    RuleAction
+  detail    String
+  createdAt DateTime   @default(now())
+
+  ruleSet TaxRuleSet @relation(fields: [ruleSetId], references: [id], onDelete: Cascade)
+
+  @@index([ruleSetId, createdAt])
+}
+
+model OperationCategory {
+  id             String        @id
+  kind           OperationKind
+  labelFr        String
+  labelEn        String
+  deductibility  Deductibility
+  deductibleRate Decimal       @db.Decimal(4, 2)
+  noteFr         String?
+  noteEn         String?
+
+  sales    Sale[]
+  expenses Expense[]
+}
+
+model Sale {
+  id          String        @id @default(cuid())
+  merchantId  String
+  clientId    String // identifiant client : déduplication hors ligne (BF-31)
+  categoryId  String
+  date        DateTime      @db.Date
+  label       String
+  amount      Int // FCFA entiers
+  offline     Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+
+  merchant Merchant          @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  category OperationCategory @relation(fields: [categoryId], references: [id])
+
+  @@unique([merchantId, clientId])
+  @@index([merchantId, date])
+}
+
+model Expense {
+  id          String        @id @default(cuid())
+  merchantId  String
+  clientId    String
+  categoryId  String
+  date        DateTime      @db.Date
+  label       String
+  amount      Int
+  offline     Boolean       @default(false)
+  sourceInvoiceId String?
+  createdAt   DateTime      @default(now())
+
+  merchant Merchant          @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  category OperationCategory @relation(fields: [categoryId], references: [id])
+
+  @@unique([merchantId, clientId])
+  @@index([merchantId, date])
+}
+
+model Invoice {
+  id         String   @id @default(cuid())
+  merchantId String
+  number     String
+  clientName String
+  clientPhone String?
+  date       DateTime @db.Date
+  tvaRate    Decimal  @db.Decimal(6, 4)
+  exempt     Boolean  @default(false)
+  totalHT    Int
+  tvaAmount  Int
+  totalTTC   Int
+  createdAt  DateTime @default(now())
+
+  merchant Merchant      @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  lines    InvoiceLine[]
+
+  @@unique([merchantId, number])
+  @@index([merchantId, date])
+}
+
+model InvoiceLine {
+  id          String  @id @default(cuid())
+  invoiceId   String
+  description String
+  quantity    Decimal @db.Decimal(10, 2)
+  unitPriceHT Int
+  position    Int     @default(0)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+// Modèles alimentés par les autres lots, consommés par la supervision (BF-44).
+model Payment {
+  id           String   @id @default(cuid())
+  merchantId   String
+  obligationId String
+  amount       Int
+  date         DateTime @db.Date
+  method       String
+  reference    String?
+  proofKey     String?
+  proofName    String?
+  status       String   @default("recorded")
+  clientId     String   @unique
+  cancelledAt  DateTime?
+  cancelledBy  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  merchant   Merchant   @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  obligation Obligation @relation(fields: [obligationId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId, date])
+  @@index([obligationId, date])
+}
+
+model Obligation {
+  id          String   @id @default(cuid())
+  merchantId  String
+  taxType     String
+  period      String
+  dueDate     DateTime @db.Date
+  amountDue   Int
+  status      String   @default("due")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([merchantId, dueDate])
+}
+
+model Reminder {
+  id        String          @id @default(cuid())
+  userId    String
+  channel   ReminderChannel
+  status    ReminderStatus  @default(PENDING)
+  sentAt    DateTime?
+  createdAt DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, channel])
+}
+
+model Document {
+  id         String    @id @default(cuid())
+  merchantId String
+  type       String
+  name       String
+  issuedAt   DateTime? @db.Date
+  expiresAt  DateTime? @db.Date
+  fileKey    String
+  fileName   String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId, expiresAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     String
+  action    String
+  entity    String
+  entityId  String
+  detail    String
+  createdAt DateTime @default(now())
+
+  actorUser User? @relation(fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model ShareLink {
+  id        String   @id @default(cuid())
+  merchantId String
+  scope     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId, expiresAt])
+}
+
+model MobileMoneyStatementEntry {
+  id        String   @id @default(cuid())
+  merchantId String
+  date      DateTime @db.Date
+  amount    Int
+  reference String
+  status    String   @default("proposed")
+  paymentId String?
+  createdAt DateTime @default(now())
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, reference])
+  @@index([merchantId, date])
+}
