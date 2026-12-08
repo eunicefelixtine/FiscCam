@@ -223,3 +223,250 @@ export interface AssistantAnswer {
   sources: string[];
   suggestions: { id: string; questionFr: string; questionEn: string }[];
 }
+
+/* ------------------------------------------------------------------ */
+/* Comptes, profils, établissements et rôles (BF-01 à BF-06, BF-42)    */
+/* ------------------------------------------------------------------ */
+
+export type Role = "OWNER" | "ACCOUNTANT" | "CASHIER" | "ADMIN";
+
+export type UserStatus = "active" | "suspended";
+
+export type ReminderChannel = "sms" | "push" | "whatsapp";
+
+export type ReminderTier = "J-7" | "J-3" | "J-1" | "J+1";
+
+export interface ReminderPreferences {
+  sms: boolean;
+  push: boolean;
+  whatsapp: boolean;
+  whatsappPhone?: string;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
+  pushEndpoint?: string;
+}
+
+export interface AccountUser {
+  id: string;
+  phone: string;
+  fullName: string;
+  role: Role;
+  locale: Locale;
+  status: UserStatus;
+  suspendedReason?: string;
+  suspendedAt?: string;
+  suspendedBy?: string;
+  city: string;
+  regime: Regime;
+  merchantId?: string;
+  reminderPreferences: ReminderPreferences;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OtpChallenge {
+  id: string;
+  phone: string;
+  codeHash: string;
+  salt: string;
+  expiresAt: string;
+  attempts: number;
+  maxAttempts: number;
+  consumedAt?: string;
+  createdAt: string;
+}
+
+export interface UserSession {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  activeMerchantId?: string;
+  activeEstablishmentId?: string;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt?: string;
+}
+
+export interface MerchantProfile {
+  id: string;
+  ownerUserId: string;
+  name: string;
+  niu: string;
+  activity: string;
+  city: string;
+  taxOffice: string;
+  regime: Regime;
+  estimatedAnnualTurnover: Money;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Establishment {
+  id: string;
+  merchantId: string;
+  name: string;
+  code?: string;
+  activity: string;
+  city: string;
+  taxOffice: string;
+  address?: string;
+  isPrimary: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MerchantMembership {
+  id: string;
+  merchantId: string;
+  userId: string;
+  role: "OWNER" | "ACCOUNTANT" | "CASHIER";
+  invitedBy: string;
+  status: "active" | "revoked";
+  createdAt: string;
+}
+
+export interface ProfileChangeRecord {
+  id: string;
+  merchantId: string;
+  actor: string;
+  changedFields: Record<string, { before: string | null; after: string | null }>;
+  createdAt: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Obligations fiscales, calendrier, rappels, messages (BF-07..15, 43) */
+/* ------------------------------------------------------------------ */
+
+export type ObligationStatus = "upcoming" | "due" | "partially_paid" | "paid" | "overdue";
+
+export type ObligationSource = "generated" | "manual";
+
+export type TaxObligationType =
+  | "IGS"
+  | "REEL_SIMPLIFIE_ACOMPTE"
+  | "REEL_SIMPLIFIE_SOLDE"
+  | "REEL_MENSUEL"
+  | "DSF_ANNUELLE"
+  | "PATENTE"
+  | "TAXE_COMMUNALE"
+  | "AUTRE";
+
+export interface TaxObligation {
+  id: string;
+  merchantId: string;
+  establishmentId: string;
+  taxType: TaxObligationType;
+  titleFr: string;
+  titleEn: string;
+  periodLabel: string;
+  fiscalYear: number;
+  dueDate: string;
+  estimatedAmount: Money;
+  regime: Regime;
+  source: ObligationSource;
+  ruleSetId?: string;
+  ruleVersion?: number;
+  ruleStatus?: RuleStatus;
+  ruleSource?: string;
+  ruleSourceDate?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PenaltyEstimate {
+  overdueDays: number;
+  chargeableMonths: number;
+  principalRemaining: Money;
+  penaltyAmount: Money;
+  monthlyRate: number;
+  maxRate: number;
+  graceDays: number;
+  ruleSetId: string;
+  ruleVersion: number;
+  ruleStatus: RuleStatus;
+  source: string;
+  sourceDate: string;
+}
+
+export interface ObligationWithStatus extends TaxObligation {
+  paidAmount: Money;
+  remainingAmount: Money;
+  status: ObligationStatus;
+  penalty: PenaltyEstimate | null;
+}
+
+export interface ReminderDispatchRecord {
+  id: string;
+  dedupeKey: string;
+  userId: string;
+  merchantId: string;
+  obligationId: string;
+  tier: ReminderTier;
+  channel: ReminderChannel;
+  status: "sent" | "failed" | "pending";
+  messageFr: string;
+  messageEn: string;
+  provider: string;
+  externalId?: string;
+  error?: string;
+  sentAt: string;
+  createdAt: string;
+}
+
+export interface BroadcastTarget {
+  scope: "all" | "regime" | "city" | "status";
+  regime?: Regime;
+  city?: string;
+  status?: UserStatus;
+}
+
+export interface BroadcastMessage {
+  id: string;
+  title: string;
+  body: string;
+  channels: ("in_app" | "sms" | "push")[];
+  target: BroadcastTarget;
+  recipientCount: number;
+  sentCount: number;
+  failedCount: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface UserNotification {
+  id: string;
+  userId: string;
+  kind: "reminder" | "broadcast" | "system";
+  titleFr: string;
+  titleEn: string;
+  bodyFr: string;
+  bodyEn: string;
+  channel: "in_app" | ReminderChannel;
+  readAt?: string;
+  relatedObligationId?: string;
+  broadcastId?: string;
+  createdAt: string;
+}
+
+export interface TaxSheet {
+  slug: string;
+  titleFr: string;
+  titleEn: string;
+  summaryFr: string;
+  summaryEn: string;
+  whoFr: string;
+  whoEn: string;
+  whenFr: string;
+  whenEn: string;
+  howMuchFr: string;
+  howMuchEn: string;
+  howToPayFr: string;
+  howToPayEn: string;
+  penaltiesNoteFr: string;
+  penaltiesNoteEn: string;
+  relatedGuideSlugs: string[];
+  showSimulatorLink: boolean;
+  sources: string[];
+  validatedDate: string;
+}

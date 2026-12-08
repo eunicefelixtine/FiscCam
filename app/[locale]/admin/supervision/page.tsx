@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary, getRegimeLabel } from "@/lib/i18n/dictionaries";
+import { checkAdminPageAccess } from "@/lib/auth/session";
 import { getSupervisionMetrics } from "@/lib/store/repository";
 import { formatMoney } from "@/lib/domain/money";
-import { Alert, Card, CardHeader, PageHeader, Stat } from "@/components/ui";
+import { AccessDenied, Alert, Card, CardHeader, PageHeader, Stat } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,21 @@ export default async function SupervisionPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const { allowed } = await checkAdminPageAccess(
+    locale,
+    "admin.supervision",
+    `/${locale}/admin/supervision`,
+  );
+  if (!allowed) {
+    return (
+      <AccessDenied
+        title={dict.accessDenied.title}
+        description={dict.accessDenied.description}
+        ctaHref={`/${locale}/profil`}
+        ctaLabel={dict.accessDenied.cta}
+      />
+    );
+  }
   const metrics = await getSupervisionMetrics();
 
   const maxRegime = Math.max(1, ...metrics.usersByRegime.map((item) => item.count));

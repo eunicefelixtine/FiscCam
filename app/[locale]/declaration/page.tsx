@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary, getRegimeLabel } from "@/lib/i18n/dictionaries";
+import { requirePageSession } from "@/lib/auth/session";
 import { getActiveRuleSet, listOperations } from "@/lib/store/repository";
 import { periodTotals } from "@/lib/domain/operations";
 import { estimateTax } from "@/lib/domain/tax";
@@ -32,6 +33,7 @@ export default async function DeclarationPage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  await requirePageSession(locale, `/${locale}/declaration`);
   const dict = getDictionary(locale);
   const query = await searchParams;
   const year = new Date().getUTCFullYear();

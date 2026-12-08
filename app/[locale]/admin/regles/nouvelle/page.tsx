@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { checkAdminPageAccess } from "@/lib/auth/session";
 import { getRuleSet, listRuleSets } from "@/lib/store/repository";
-import { PageHeader } from "@/components/ui";
+import { AccessDenied, PageHeader } from "@/components/ui";
 import { RuleEditor } from "@/components/admin/rule-editor";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +30,21 @@ export default async function NewRuleVersionPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const { allowed } = await checkAdminPageAccess(
+    locale,
+    "admin.rules",
+    `/${locale}/admin/regles/nouvelle`,
+  );
+  if (!allowed) {
+    return (
+      <AccessDenied
+        title={dict.accessDenied.title}
+        description={dict.accessDenied.description}
+        ctaHref={`/${locale}/profil`}
+        ctaLabel={dict.accessDenied.cta}
+      />
+    );
+  }
   const { base: baseId } = await searchParams;
 
   const base = baseId

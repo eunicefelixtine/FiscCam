@@ -5,7 +5,7 @@
 
 FiscCam est une application web responsive installable (PWA) destinée aux commerçants du Cameroun. Elle centralise les obligations fiscales, échéances, paiements et justificatifs, et fournit des estimations indicatives. L’application suit les paiements : elle ne les effectue pas dans le MVP. Toute estimation fiscale doit être vérifiée au regard des textes officiels en vigueur et afficher clairement qu’elle n’est pas officielle.
 
-> **État du dépôt :** le socle applicatif Next.js est initialisé et le lot **TSEFACK Klein** (BF-27 à BF-34, BF-38 à BF-41, BF-44) est implémenté, testé et documenté — voir [`docs/lot-tsefack-klein.md`](docs/lot-tsefack-klein.md). Les lots Comptes, Paiements et la clôture finale restent à intégrer ; les commandes d'installation ci-dessous sont désormais opérationnelles (`npm install`, `npm run dev`, `npm run test`).
+> **État du dépôt :** les lots **TSEFACK Klein** (BF-27 à BF-34, BF-38 à BF-41, BF-44 — voir [`docs/lot-tsefack-klein.md`](docs/lot-tsefack-klein.md)) et **FOKAM Wilfried** (BF-01 à BF-15, BF-42 et BF-43 — voir [`docs/lot-fokam-wilfried.md`](docs/lot-fokam-wilfried.md)) sont implémentés, testés et documentés. Le lot Paiements (SEUMEGNE Arielle) et la clôture finale (NZEUTEM Eunice) restent à intégrer ; les commandes d'installation ci-dessous sont opérationnelles (`npm install`, `npm run dev`, `npm run test`).
 
 ## Sommaire
 
@@ -323,5 +323,27 @@ précédent (`docker compose up -d` avec l'image GHCR antérieure).
 - Les barèmes livrés sont **provisoires** (statut brouillon) et affichés comme
   tels : ils doivent être validés sur les textes officiels avant publication.
 - Les coordonnées de l'annuaire sont des exemples à vérifier auprès de la DGI.
-- Le moteur OCR et l'authentification administrateur (rôle) seront branchés lors
-  de l'intégration finale ; les points d'extension sont documentés.
+- Le moteur OCR sera branché lors de l'intégration finale ; les points d'extension sont documentés.
+
+---
+
+## Implémentation livrée — lot FOKAM Wilfried
+
+Périmètre : **BF-01 à BF-15, BF-42 et BF-43** (comptes OTP, profil/NIU, multi-établissements, rôles RBAC, obligations, calendrier, rappels J-7/J-3/J-1/J+1, WhatsApp, pénalités, fiches fiscales, gestion des comptes et diffusions). Documentation complète : [`docs/lot-fokam-wilfried.md`](docs/lot-fokam-wilfried.md).
+
+### Écrans ajoutés
+
+| Route | Contenu |
+| --- | --- |
+| `/[locale]/connexion` | connexion par téléphone camerounais + OTP SMS (comptes existants + sélecteur démo) |
+| `/[locale]/inscription` | création de compte commerçant (NIU, activité, CDI, régime) avec validation OTP |
+| `/[locale]/profil` | profil commerçant, NIU DGI, régime, historique d'audit, établissements, équipe/rôles, WhatsApp |
+| `/[locale]/obligations` | génération annuelle, ajout manuel, filtres, 5 statuts, pénalités sur `/obligations/[id]` |
+| `/[locale]/calendrier` | calendrier mensuel des échéances, moteur de rappels sans doublon, boîte de notifications |
+| `/[locale]/fiches` | fiches simples des impôts (qui, quand, combien, comment payer) en FR/EN |
+| `/[locale]/admin/comptes` | consultation, suspension/réactivation de comptes avec révocation de session et audit |
+| `/[locale]/admin/messages` | rédaction, ciblage (régime, ville, statut) et diffusion notification/SMS |
+
+### API ajoutée
+
+- `POST /api/reminders/dispatch` : déclenchement planifié ou manuel des rappels (`CRON_SECRET` ou session `ADMIN`).

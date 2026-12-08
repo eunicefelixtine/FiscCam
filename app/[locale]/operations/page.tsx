@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { requirePageSession } from "@/lib/auth/session";
 import { listOperations } from "@/lib/store/repository";
 import { categoriesFor, categoryLabel, getCategory, periodTotals } from "@/lib/domain/operations";
 import { formatMoney } from "@/lib/domain/money";
@@ -35,6 +36,7 @@ export default async function OperationsPage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  await requirePageSession(locale, `/${locale}/operations`);
   const dict = getDictionary(locale);
   const query = await searchParams;
   const range = defaultRange();

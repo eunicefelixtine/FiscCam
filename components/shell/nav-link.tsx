@@ -6,11 +6,19 @@ import { usePathname } from "next/navigation";
 export interface NavItem {
   href: string;
   label: string;
+  exact?: boolean;
 }
 
-export function NavLink({ href, label, onNavigate }: NavItem & { onNavigate?: () => void }) {
+export function NavLink({
+  href,
+  label,
+  exact = false,
+  onNavigate,
+}: NavItem & { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const active = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+  const active = exact
+    ? pathname === href
+    : pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
   return (
     <Link
       href={href}
@@ -36,6 +44,7 @@ export function NavSection({
   title: string;
   items: NavItem[];
 }) {
+  if (items.length === 0) return null;
   return (
     <div className="space-y-1">
       <p className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">

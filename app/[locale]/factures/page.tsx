@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { requirePageSession } from "@/lib/auth/session";
 import { listInvoices } from "@/lib/store/repository";
 import { formatDate, formatMoney } from "@/lib/domain/money";
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
@@ -26,6 +27,7 @@ export default async function InvoicesPage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  await requirePageSession(locale, `/${locale}/factures`);
   const dict = getDictionary(locale);
   const invoices = await listInvoices();
 
