@@ -2,12 +2,15 @@ import type {
   AccountUser,
   AuditLog,
   BroadcastMessage,
+  Document,
   Establishment,
   ExpenseOperation,
   Invoice,
   MerchantMembership,
   MerchantProfile,
+  Obligation,
   OtpChallenge,
+  Payment,
   ProfileChangeRecord,
   ReminderDispatchRecord,
   SaleOperation,
@@ -40,6 +43,10 @@ export interface FiscalDatabase {
   reminderLogs: ReminderDispatchRecord[];
   broadcasts: BroadcastMessage[];
   notifications: UserNotification[];
+  /** Obligations et paiements spécifiques à Arielle (BF-45). */
+  arielleObligations: Obligation[];
+  ariellePayments: Payment[];
+  documents: Document[];
   seededAt: string;
 }
 
@@ -432,124 +439,14 @@ export function createSeedDatabase(): FiscalDatabase {
     },
   ];
 
-  const payments: SupervisionPayment[] = [
-    {
-      id: "payment-seed-1",
-      merchantId: "m1",
-      obligationId: "obl-1",
-      establishmentId: "est-1",
-      amount: 62_500,
-      date: "2026-02-20",
-      method: "Mobile Money (MTN MoMo)",
-      reference: "MOMO-2026-0220-01",
-    },
-    {
-      id: "payment-seed-2",
-      merchantId: "m1",
-      obligationId: "obl-2",
-      establishmentId: "est-1",
-      amount: 150_000,
-      date: "2026-04-28",
-      method: "Virement bancaire",
-      reference: "VIR-2026-0428-09",
-    },
-    {
-      id: "payment-seed-3",
-      merchantId: "m1",
-      obligationId: "obl-3",
-      establishmentId: "est-2",
-      amount: 20_000,
-      date: "2026-11-28",
-      method: "Espèces (recette municipale)",
-      reference: "REC-MOK-1128",
-    },
-    ...Array.from({ length: 12 }, (_, index) => ({
-      id: `payment-seed-${index + 4}`,
-      amount: [30_000, 90_000, 250_000, 120_000, 600_000][index % 5],
-      date: new Date(now.getTime() - (index + 2) * 7 * 24 * 3600 * 1000).toISOString().slice(0, 10),
-    })),
+  const arielleObligations: Obligation[] = [
+    { id: "obligation-igs-2026", taxType: "IGS", taxTypeLabelFr: "Impôt général synthétique", taxTypeLabelEn: "Synthetic General Tax", period: "2026", dueDate: "2026-04-30", amountDue: 250000, status: "late", createdAt: "2026-01-05T09:00:00Z", updatedAt: "2026-11-20T09:00:00Z" },
+    { id: "obligation-tva-t3-2026", taxType: "TVA", taxTypeLabelFr: "Taxe sur la valeur ajoutée", taxTypeLabelEn: "Value Added Tax", period: "T3 2026", dueDate: "2026-11-15", amountDue: 180000, status: "partially_paid", createdAt: "2026-09-30T09:00:00Z", updatedAt: "2026-11-20T09:00:00Z" },
   ];
 
-  const channels: SupervisionReminder["channel"][] = ["sms", "push", "whatsapp"];
-  const reminderLogs: ReminderDispatchRecord[] = [
-    {
-      id: "rem-log-1",
-      dedupeKey: "obl-2:J-7:sms",
-      userId: "u1",
-      merchantId: "m1",
-      obligationId: "obl-2",
-      tier: "J-7",
-      channel: "sms",
-      status: "sent",
-      messageFr: "Échéance dans 7 jour(s) (30 avr. 2026) pour « Impôt Général Synthétique (IGS) 2026 ».",
-      messageEn: "Due in 7 day(s) (30 Apr 2026) for \"General Synthetic Tax (IGS) 2026\".",
-      provider: "sandbox-sms",
-      externalId: "sbx-seed-01",
-      sentAt: "2026-04-23T08:00:00.000Z",
-      createdAt: "2026-04-23T08:00:00.000Z",
-    },
-    {
-      id: "rem-log-2",
-      dedupeKey: "obl-2:J-7:whatsapp",
-      userId: "u1",
-      merchantId: "m1",
-      obligationId: "obl-2",
-      tier: "J-7",
-      channel: "whatsapp",
-      status: "sent",
-      messageFr: "Échéance dans 7 jour(s) (30 avr. 2026) pour « Impôt Général Synthétique (IGS) 2026 ».",
-      messageEn: "Due in 7 day(s) (30 Apr 2026) for \"General Synthetic Tax (IGS) 2026\".",
-      provider: "sandbox-whatsapp",
-      externalId: "sbx-seed-02",
-      sentAt: "2026-04-23T08:00:00.000Z",
-      createdAt: "2026-04-23T08:00:00.000Z",
-    },
-  ];
+  const ariellePayments: Payment[] = [{ id: "payment-arielle-1", obligationId: "obligation-tva-t3-2026", amount: 60000, date: "2026-10-20", method: "bank", reference: "VIR-20261020-0042", status: "recorded", clientId: "seed-payment-arielle-1", createdAt: "2026-10-20T10:00:00Z", updatedAt: "2026-10-20T10:00:00Z" }];
 
-  const reminders: SupervisionReminder[] = [
-    ...reminderLogs.map((log) => ({
-      id: log.id,
-      channel: log.channel,
-      status: log.status,
-      sentAt: log.sentAt,
-    })),
-    ...Array.from({ length: 24 }, (_, index) => ({
-      id: `reminder-seed-${index + 1}`,
-      channel: channels[index % channels.length],
-      status: (index % 11 === 0 ? "failed" : index % 7 === 0 ? "pending" : "sent") as SupervisionReminder["status"],
-      sentAt: new Date(now.getTime() - (index + 1) * 12 * 3600 * 1000).toISOString(),
-    })),
-  ];
-
-  const broadcasts: BroadcastMessage[] = [
-    {
-      id: "bc-seed-1",
-      title: "Rappel échéances de fin d'année",
-      body: "Pensez à vérifier vos taxes communales et acomptes avant le 15 décembre et à conserver vos quittances.",
-      channels: ["in_app", "sms"],
-      target: { scope: "all" },
-      recipientCount: 12,
-      sentCount: 12,
-      failedCount: 0,
-      createdBy: "admin@fiscam.cm",
-      createdAt: "2026-12-01T08:30:00.000Z",
-    },
-  ];
-
-  const notifications: UserNotification[] = [
-    {
-      id: "notif-seed-1",
-      userId: "u1",
-      kind: "broadcast",
-      titleFr: "Rappel échéances de fin d'année",
-      titleEn: "Rappel échéances de fin d'année",
-      bodyFr: "Pensez à vérifier vos taxes communales et acomptes avant le 15 décembre et à conserver vos quittances.",
-      bodyEn: "Pensez à vérifier vos taxes communales et acomptes avant le 15 décembre et à conserver vos quittances.",
-      channel: "in_app",
-      broadcastId: "bc-seed-1",
-      createdAt: "2026-12-01T08:30:00.000Z",
-    },
-  ];
+  const documents: Document[] = [{ id: "document-seed-1", type: "patente", name: "Patente 2026", fileKey: "local/demo/patente-2026.pdf", fileName: "patente-2026.pdf", issuedAt: "2026-01-10", expiresAt: "2027-01-10", createdAt: "2026-01-10T10:00:00Z", updatedAt: "2026-01-10T10:00:00Z" }];
 
   const auditLogs: AuditLog[] = [
     {
@@ -572,6 +469,12 @@ export function createSeedDatabase(): FiscalDatabase {
     },
   ];
 
+  const payments: SupervisionPayment[] = [];
+  const reminders: SupervisionReminder[] = [];
+  const reminderLogs: ReminderDispatchRecord[] = [];
+  const broadcasts: BroadcastMessage[] = [];
+  const notifications: UserNotification[] = [];
+
   return {
     ruleSets: seedRuleSets(),
     sales,
@@ -592,6 +495,9 @@ export function createSeedDatabase(): FiscalDatabase {
     reminderLogs,
     broadcasts,
     notifications,
+    arielleObligations,
+    ariellePayments,
+    documents,
     seededAt: now.toISOString(),
   };
 }

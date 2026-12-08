@@ -35,6 +35,8 @@ export const STATUS_TONE: Record<ObligationStatus, BadgeTone> = {
   partially_paid: "info",
   paid: "success",
   overdue: "danger",
+  late: "danger",
+  cancelled: "neutral",
 };
 
 export function ObligationsPanel({
