@@ -7,6 +7,7 @@ import { listAuditLogs, listRuleSets } from "@/lib/store/repository";
 import { checkAdminPageAccess } from "@/lib/auth/session";
 import { formatDate } from "@/lib/domain/money";
 import { AccessDenied, Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,9 @@ export default async function AdminRulesPage({
 
   return (
     <>
+      <div className="mx-auto max-w-md mb-8">
+        <Illustration key="admin" />
+      </div>
       <PageHeader
         eyebrow={dict.nav.admin}
         title={dict.adminRules.title}

@@ -5,6 +5,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getCurrentSession, sanitizeNextPath } from "@/lib/auth/session";
 import { listAccounts } from "@/lib/store/repository";
 import { PageHeader } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 import { OtpLoginForm } from "@/components/auth/otp-login-form";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,9 @@ export default async function ConnexionPage({
 
   return (
     <>
+      <div className="mx-auto max-w-md mb-8">
+        <Illustration key="connexion" />
+      </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}
         title={dict.auth.title}

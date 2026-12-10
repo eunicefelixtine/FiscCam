@@ -6,6 +6,7 @@ import { checkAdminPageAccess } from "@/lib/auth/session";
 import { getSupervisionMetrics } from "@/lib/store/repository";
 import { formatMoney } from "@/lib/domain/money";
 import { AccessDenied, Alert, Card, CardHeader, PageHeader, Stat } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,9 @@ export default async function SupervisionPage({
 
   return (
     <>
+      <div className="mx-auto max-w-md mb-8">
+        <Illustration key="admin" />
+      </div>
       <PageHeader
         eyebrow={dict.nav.admin}
         title={dict.adminStats.title}

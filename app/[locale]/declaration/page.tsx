@@ -9,6 +9,7 @@ import { periodTotals } from "@/lib/domain/operations";
 import { estimateTax } from "@/lib/domain/tax";
 import { formatMoney } from "@/lib/domain/money";
 import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -49,12 +50,15 @@ export default async function DeclarationPage({
     rules && totals.sales > 0 ? estimateTax(regime, totals.sales, rules) : null;
 
   return (
-    <>
-      <PageHeader
-        eyebrow={dict.nav.declaration}
-        title={dict.declaration.title}
-        subtitle={dict.declaration.subtitle}
-      />
+      <>
+        <div className="mx-auto max-w-md mb-8">
+          <Illustration key="declaration" />
+        </div>
+        <PageHeader
+          eyebrow={dict.nav.declaration}
+          title={dict.declaration.title}
+          subtitle={dict.declaration.subtitle}
+        />
 
       <Card>
         <CardHeader title={dict.declaration.period} subtitle={dict.declaration.prefill} />

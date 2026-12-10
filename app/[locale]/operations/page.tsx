@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/domain/money";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, Stat } from "@/components/ui";
 import { OperationForm } from "@/components/operations/operation-form";
 import { OfflineQueuePanel } from "@/components/operations/offline-queue-panel";
+import { Illustration } from "@/components/illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -69,8 +70,11 @@ export default async function OperationsPage({
   const saleCategories = categoriesFor("sale");
 
   return (
-    <>
-      <PageHeader
+      <>
+        <div className="mx-auto max-w-md mb-8">
+          <Illustration key="operations" />
+        </div>
+        <PageHeader
         eyebrow={dict.nav.operations}
         title={dict.operations.title}
         subtitle={dict.operations.subtitle}

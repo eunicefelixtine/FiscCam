@@ -7,6 +7,7 @@ import { listObligations, listPayments } from "@/lib/store/repository";
 import { recalculerObligation, obligationSummary } from "@/lib/domain/payments";
 import { formatMoney, formatDate } from "@/lib/domain/money";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, Stat } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,9 @@ export default async function PaymentsPage({ params, searchParams }: { params: P
 
   return (
     <>
+      <div className="mx-auto max-w-md mb-8">
+        <Illustration key="paiements" />
+      </div>
       <PageHeader eyebrow={fr ? "Paiements & tableau de bord" : "Payments & dashboard"} title={fr ? "Mes paiements" : "My payments"} subtitle={fr ? "Suivez les paiements enregistrés et les soldes restant à régler." : "Track recorded payments and balances to settle."} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

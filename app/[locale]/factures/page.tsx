@@ -7,6 +7,7 @@ import { requirePageSession } from "@/lib/auth/session";
 import { listInvoices } from "@/lib/store/repository";
 import { formatDate, formatMoney } from "@/lib/domain/money";
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +33,11 @@ export default async function InvoicesPage({
   const invoices = await listInvoices();
 
   return (
-    <>
-      <PageHeader
+      <>
+        <div className="mx-auto max-w-md mb-8">
+          <Illustration key="factures" />
+        </div>
+        <PageHeader
         eyebrow={dict.nav.factures}
         title={dict.factures.title}
         subtitle={dict.factures.subtitle}

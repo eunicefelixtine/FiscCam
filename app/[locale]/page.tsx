@@ -4,6 +4,7 @@ import { isLocale } from "@/lib/i18n/config";
 import { getCurrentSession } from "@/lib/auth/session";
 import { listRuleSets } from "@/lib/store/repository";
 import { Badge, Card, Disclaimer, SectionLink } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 import { formatDate } from "@/lib/domain/money";
 import { nextDeadline } from "@/lib/domain/tax";
 
@@ -92,6 +93,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <div className="space-y-8">
+      <div className="mx-auto max-w-md mt-4">
+        <Illustration key="home" />
+      </div>
       <section className="overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-primary via-primary to-primary-dark px-6 py-8 text-white sm:px-10 sm:py-12">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
           {dict.home.eyebrow}

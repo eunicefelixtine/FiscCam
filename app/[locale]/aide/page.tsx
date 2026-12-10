@@ -5,6 +5,7 @@ import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { GUIDES, KNOWLEDGE_BASE } from "@/lib/data/knowledge";
 import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 
 export async function generateMetadata({
   params,
@@ -39,6 +40,9 @@ export default async function HelpPage({
 
   return (
     <>
+      <div className="mx-auto max-w-md mb-8">
+        <Illustration key="aide" />
+      </div>
       <PageHeader eyebrow={dict.nav.aide} title={dict.aide.title} subtitle={dict.aide.subtitle} />
 
       <Alert tone="info" title={dict.aide.warning} />

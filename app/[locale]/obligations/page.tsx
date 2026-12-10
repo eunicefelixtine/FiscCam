@@ -5,6 +5,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { requirePageSession } from "@/lib/auth/session";
 import { getMerchantBundle, listObligationsWithStatus } from "@/lib/store/repository";
 import { Disclaimer, PageHeader } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 import { ObligationsPanel } from "@/components/obligations/obligations-panel";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,9 @@ export default async function ObligationsPage({
 
   return (
     <>
+      <div className="mx-auto max-w-md mb-8">
+        <Illustration key="obligations" />
+      </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}
         title={dict.obligations.title}

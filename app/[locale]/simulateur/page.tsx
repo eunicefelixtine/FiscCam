@@ -4,6 +4,7 @@ import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { listAvailableYears, listRuleSets } from "@/lib/store/repository";
 import { PageHeader } from "@/components/ui";
+import { Illustration } from "@/components/illustrations";
 import { TaxSimulator } from "@/components/simulator/tax-simulator";
 
 export const dynamic = "force-dynamic";
@@ -33,8 +34,11 @@ export default async function SimulatorPage({
   const usableRuleSets = ruleSets.filter((rules) => rules.status === "published");
 
   return (
-    <>
-      <PageHeader
+      <>
+        <div className="mx-auto max-w-md mb-8">
+          <Illustration key="simulateur" />
+        </div>
+        <PageHeader
         eyebrow={dict.nav.simulateur}
         title={dict.simulateur.title}
         subtitle={dict.simulateur.subtitle}
