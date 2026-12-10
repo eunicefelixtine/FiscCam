@@ -288,7 +288,7 @@ const ILLUSTRATIONS: Record<IllustrationKey, ReactNode> = {
 
 export function Illustration({
   key,
-  className = "mx-auto w-48 h-48",
+  className = "mx-auto w-64 h-64 rounded-2xl border border-line bg-surface p-6 shadow-sm",
 }: {
   key: IllustrationKey;
   className?: string;
@@ -300,7 +300,9 @@ export function Illustration({
   return <div className={className}>{element}</div>;
 }
 
-export function EmptyIllustration({ className = "mx-auto w-32 h-32" }: { className?: string }) {
+export function EmptyIllustration({
+  className = "mx-auto w-48 h-48 rounded-2xl border border-line bg-surface p-4 shadow-sm",
+}: { className?: string }) {
   const svg = ILLUSTRATIONS.empty;
   const element = isValidElement(svg)
     ? cloneElement(svg as React.ReactElement, { width: "100%", height: "100%" } as any)
