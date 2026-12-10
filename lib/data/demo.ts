@@ -183,7 +183,7 @@ export function createSeedDatabase(): FiscalDatabase {
     {
       id: "u99",
       phone: "+237 670 00 00 99",
-      fullName: "Eunice Admin",
+      fullName: "Administrateur FiscCam",
       role: "ADMIN",
       locale: "fr",
       status: "active",

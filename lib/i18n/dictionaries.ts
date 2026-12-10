@@ -122,7 +122,7 @@ const fr = {
     cardAdminText: "Règles versionnées, gestion des comptes, diffusions SMS et supervision.",
     open: "Ouvrir",
     demoNotice:
-      "Version de démonstration utilisant une persistance locale (JSON). L'intégration PostgreSQL et le lot Paiements seront branchés lors de la clôture finale.",
+      "Version de démonstration utilisant une persistance locale (JSON).",
   },
   simulateur: {
     title: "Simulateur d'impôt",
@@ -415,7 +415,7 @@ const fr = {
   adminStats: {
     title: "Tableau de supervision",
     subtitle:
-      "Utilisateurs, paiements enregistrés et rappels envoyés. Les données des autres lots sont injectées via un référentiel de lecture.",
+      "Utilisateurs, paiements enregistrés et rappels envoyés.",
     users: "Utilisateurs",
     totalUsers: "Comptes totaux",
     activeUsers: "Comptes actifs",
@@ -435,7 +435,7 @@ const fr = {
     byChannel: "Rappels envoyés par canal",
     exportCsv: "Exporter en CSV",
     notice:
-      "Référentiel de démonstration : les compteurs utilisateurs, paiements et rappels seront alimentés par les lots de FOKAM Wilfried et SEUMEGNE Arielle lors de l'intégration.",
+      "Référentiel de démonstration.",
     refresh: "Rafraîchir",
     noData: "Aucune donnée",
     count: "Comptes",
@@ -560,7 +560,7 @@ const fr = {
       late: "En retard",
       cancelled: "Annulé",
     },
-    detailPaymentsTitle: "Paiements rattachés (contrat lot Paiements)",
+    detailPaymentsTitle: "Paiements rattachés",
     detailPaymentsEmpty: "Aucun paiement rattaché pour le moment.",
     detailPenaltyTitle: "Estimation des pénalités de retard",
     detailRemindersTitle: "Rappels envoyés pour cette obligation",
@@ -751,7 +751,7 @@ const en: Dictionary = {
     cardAdminText: "Versioned rules, account management, SMS broadcasts and supervision.",
     open: "Open",
     demoNotice:
-      "Demonstration version using local persistence (JSON). PostgreSQL integration and the Payments lot will be wired during final handover.",
+      "Demonstration version using local persistence (JSON).",
   },
   simulateur: {
     title: "Tax simulator",
@@ -1043,7 +1043,7 @@ const en: Dictionary = {
   adminStats: {
     title: "Supervision dashboard",
     subtitle:
-      "Users, recorded payments and reminders sent. Data from other lots is injected through a read model.",
+      "Users, recorded payments and reminders sent.",
     users: "Users",
     totalUsers: "Total accounts",
     activeUsers: "Active accounts",
@@ -1063,7 +1063,7 @@ const en: Dictionary = {
     byChannel: "Reminders sent by channel",
     exportCsv: "Export to CSV",
     notice:
-      "Demo read model: user, payment and reminder counters will be fed by FOKAM Wilfried's and SEUMEGNE Arielle's lots during integration.",
+      "Demo read model.",
     refresh: "Refresh",
     noData: "No data",
     count: "Accounts",
@@ -1188,7 +1188,7 @@ const en: Dictionary = {
       late: "Overdue",
       cancelled: "Cancelled",
     },
-    detailPaymentsTitle: "Linked payments (Payments lot contract)",
+    detailPaymentsTitle: "Linked payments",
     detailPaymentsEmpty: "No payment linked yet.",
     detailPenaltyTitle: "Late-payment penalty estimate",
     detailRemindersTitle: "Reminders sent for this obligation",
