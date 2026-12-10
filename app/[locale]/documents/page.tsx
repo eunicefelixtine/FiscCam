@@ -32,7 +32,7 @@ export default async function DocumentsPage({ params }: { params: Promise<{ loca
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="documents" />
+        <Illustration illustration="documents" />
       </div>
       <PageHeader eyebrow={fr ? "Documents" : "Documents"} title={fr ? "Coffre-fort documentaire" : "Document safe"} subtitle={fr ? "Attestations, patentes, déclarations et quittances." : "Certificates, licences, returns and receipts."} />
       {expiring.length > 0 ? <div className="mb-6 rounded-2xl border border-warning bg-warning-soft p-4 text-sm"><strong>{fr ? "Rappel à 30 jours" : "30-day reminder"}</strong><p className="mt-1 text-muted">{expiring.map((document) => document.name).join(" · ")}</p></div> : null}
@@ -44,6 +44,13 @@ export default async function DocumentsPage({ params }: { params: Promise<{ loca
             <div className="card-pad grid gap-3">
               {documents.map((document) => (
                 <article key={document.id} className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-line p-4">
+                  {/^data:image\/(?:jpeg|png|webp);base64,/.test(document.fileKey) ? (
+                    <img
+                      src={document.fileKey}
+                      alt={document.name}
+                      className="size-16 rounded-xl border border-line object-cover"
+                    />
+                  ) : null}
                   <div>
                     <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{document.name}</p><Badge tone="neutral">{typeLabels[document.type]?.[fr ? 0 : 1]}</Badge>{document.expiresAt && isDocumentExpiringSoon(document.expiresAt) ? <Badge tone="warning">{fr ? "Expire bientôt" : "Expiring soon"}</Badge> : null}</div>
                     <p className="mt-2 text-xs text-muted">{document.fileName}{document.expiresAt ? ` · ${fr ? "Expire le" : "Expires"} ${formatDate(`${document.expiresAt}T12:00:00Z`, locale)}` : ""}</p>

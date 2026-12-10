@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { parseInvoiceText, SAMPLE_INVOICE_TEXT, type InvoiceScanResult } from "@/lib/domain/ocr";
@@ -12,9 +12,11 @@ import { formatMoney } from "@/lib/domain/money";
 
 export function ScanForm({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [text, setText] = useState("");
-  const [fileName, setFileName] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [result, setResult] = useState<InvoiceScanResult | null>(null);
   const [supplier, setSupplier] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -23,6 +25,16 @@ export function ScanForm({ locale, dict }: { locale: Locale; dict: Dictionary })
     null,
   );
   const [savedId, setSavedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedFile || !["image/jpeg", "image/png", "image/webp"].includes(selectedFile.type)) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
 
   const analyse = () => {
     setMessage(null);
@@ -75,15 +87,43 @@ export function ScanForm({ locale, dict }: { locale: Locale; dict: Dictionary })
               {dict.scan.upload}
             </label>
             <input
+              ref={fileInputRef}
               id="scan-file"
               type="file"
-              accept="image/*,application/pdf"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              capture="environment"
               className="field-input file:mr-3 file:rounded-lg file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-dark"
-              onChange={(event) => setFileName(event.target.files?.[0]?.name ?? null)}
+              onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
             />
-            {fileName ? (
+            {selectedFile ? (
+              <div className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-canvas p-3">
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt={`${dict.scan.upload}: ${selectedFile.name}`}
+                    className="size-16 rounded-lg border border-line bg-white object-cover"
+                  />
+                ) : (
+                  <div className="grid size-16 shrink-0 place-items-center rounded-lg border border-line bg-white text-xs font-bold text-primary" aria-hidden="true">
+                    PDF
+                  </div>
+                )}
+                <p className="min-w-0 flex-1 truncate text-sm font-medium">{selectedFile.name}</p>
+                <button
+                  type="button"
+                  className="btn-ghost text-xs"
+                  onClick={() => {
+                    setSelectedFile(null);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                  }}
+                >
+                  {locale === "fr" ? "Retirer" : "Remove"}
+                </button>
+              </div>
+            ) : null}
+            {selectedFile ? (
               <p className="field-hint">
-                {fileName} — {dict.scan.engineNote}
+                {dict.scan.engineNote}
               </p>
             ) : null}
           </div>

@@ -52,7 +52,7 @@ export default async function DeclarationPage({
   return (
       <>
         <div className="mx-auto max-w-md mb-8">
-          <Illustration key="declaration" />
+          <Illustration illustration="declaration" />
         </div>
         <PageHeader
           eyebrow={dict.nav.declaration}

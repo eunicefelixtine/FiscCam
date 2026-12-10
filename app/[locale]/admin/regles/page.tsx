@@ -45,7 +45,7 @@ export default async function AdminRulesPage({
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="admin" />
+        <Illustration illustration="admin" />
       </div>
       <PageHeader
         eyebrow={dict.nav.admin}

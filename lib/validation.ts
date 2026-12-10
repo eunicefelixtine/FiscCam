@@ -5,6 +5,17 @@ const isoDate = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format AAAA-MM-JJ");
 
 const nonEmpty = (max = 200) => z.string().trim().min(1).max(max);
+const MAX_ATTACHMENT_DATA_URL_LENGTH = 3_500_000;
+const attachmentKey = z
+  .string()
+  .trim()
+  .max(MAX_ATTACHMENT_DATA_URL_LENGTH)
+  .refine(
+    (value) =>
+      !value.startsWith("data:") ||
+      /^data:(?:image\/(?:jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/.test(value),
+    "Format de fichier non pris en charge.",
+  );
 
 export const bracketSchema = z.object({
   upTo: z.number().int().positive().nullable(),
@@ -98,7 +109,7 @@ export const paymentSchema = z.object({
   date: isoDate,
   method: z.enum(["cash", "bank", "mobile_money"]),
   reference: z.string().trim().max(100).optional(),
-  proofKey: z.string().trim().max(500).optional(),
+  proofKey: attachmentKey.optional(),
   proofName: z.string().trim().max(160).optional(),
   clientId: z.string().trim().max(80).optional(),
 });
@@ -108,14 +119,14 @@ export const paymentUpdateSchema = z.object({
   date: isoDate,
   method: z.enum(["cash", "bank", "mobile_money"]),
   reference: z.string().trim().max(100).optional(),
-  proofKey: z.string().trim().max(500).optional(),
+  proofKey: attachmentKey.optional(),
   proofName: z.string().trim().max(160).optional(),
 });
 
 export const documentInputSchema = z.object({
   type: z.enum(["attestation", "patente", "declaration", "quittance", "other"]),
   name: nonEmpty(160),
-  fileKey: nonEmpty(500),
+  fileKey: attachmentKey.min(1),
   fileName: nonEmpty(160),
   issuedAt: isoDate.optional(),
   expiresAt: isoDate.optional(),
@@ -255,6 +266,7 @@ export const reminderPreferencesSchema = z.object({
   sms: z.boolean(),
   push: z.boolean(),
   whatsapp: z.boolean(),
+  email: z.boolean(),
   whatsappPhone: z
     .string()
     .trim()
@@ -276,7 +288,7 @@ export const suspendUserSchema = z.object({
 export const broadcastSchema = z.object({
   title: nonEmpty(120),
   body: nonEmpty(1000),
-  channels: z.array(z.enum(["in_app", "sms", "push"])).min(1),
+  channels: z.array(z.enum(["in_app", "sms", "push", "email"])).min(1),
   target: z.object({
     scope: z.enum(["all", "regime", "city", "status"]),
     regime: regimeSchema.optional(),

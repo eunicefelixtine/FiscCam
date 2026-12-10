@@ -28,7 +28,7 @@ export default async function ScanPage({ params }: { params: Promise<{ locale: s
   return (
     <>
         <div className="mx-auto max-w-md mb-8">
-          <Illustration key="scan" />
+          <Illustration illustration="scan" />
         </div>
         <PageHeader eyebrow={dict.nav.scan} title={dict.scan.title} subtitle={dict.scan.subtitle} />
       <ScanForm locale={locale} dict={dict} />

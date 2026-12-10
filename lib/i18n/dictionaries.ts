@@ -82,6 +82,7 @@ const fr = {
     adminAccounts: "Comptes utilisateurs",
     adminMessages: "Diffusions & alertes",
     adminStats: "Supervision",
+    notifications: "Notifications",
     mySpace: "Mon espace",
     myActivity: "Mon activité",
     help: "Aide",
@@ -625,6 +626,13 @@ const fr = {
     historyTitle: "Historique des diffusions",
     historyEmpty: "Aucune diffusion envoyée.",
   },
+  notifications: {
+    title: "Mes notifications",
+    subtitle: "Rappels d'échéances, alertes et messages diffusés.",
+    emptyTitle: "Aucune notification",
+    emptyDescription: "Vous n'avez aucune notification pour le moment.",
+    viewAll: "Voir toutes les notifications",
+  },
 };
 
 export type Dictionary = typeof fr;
@@ -711,6 +719,7 @@ const en: Dictionary = {
     adminAccounts: "User accounts",
     adminMessages: "Broadcasts & alerts",
     adminStats: "Supervision",
+    notifications: "Notifications",
     mySpace: "My workspace",
     myActivity: "My activity",
     help: "Help",
@@ -1252,6 +1261,13 @@ const en: Dictionary = {
     sendBtn: "Send broadcast",
     historyTitle: "Broadcast history",
     historyEmpty: "No broadcast sent yet.",
+  },
+  notifications: {
+    title: "My notifications",
+    subtitle: "Deadline reminders, alerts and broadcast messages.",
+    emptyTitle: "No notifications",
+    emptyDescription: "You have no notifications for the moment.",
+    viewAll: "See all notifications",
   },
 };
 

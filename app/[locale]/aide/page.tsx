@@ -41,7 +41,7 @@ export default async function HelpPage({
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="aide" />
+        <Illustration illustration="aide" />
       </div>
       <PageHeader eyebrow={dict.nav.aide} title={dict.aide.title} subtitle={dict.aide.subtitle} />
 

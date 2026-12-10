@@ -801,7 +801,7 @@ export async function verifyRegisterOtpAndCreateSession(
         city: input.city,
         regime: input.regime,
         merchantId,
-        reminderPreferences: { sms: true, push: true, whatsapp: false },
+        reminderPreferences: { sms: true, push: true, whatsapp: false, email: false },
         createdAt: nowIso,
         updatedAt: nowIso,
       };
@@ -1177,7 +1177,7 @@ export async function inviteMerchantMember(
         city: merchant.city,
         regime: merchant.regime,
         merchantId,
-        reminderPreferences: { sms: true, push: true, whatsapp: false },
+        reminderPreferences: { sms: true, push: true, whatsapp: false, email: false },
         createdAt: nowIso,
         updatedAt: nowIso,
       };
@@ -1699,8 +1699,10 @@ export async function createAndSendBroadcast(
   const notificationsToAdd: UserNotification[] = [];
   for (const user of recipients) {
     for (const channel of input.channels) {
+      const to =
+        channel === "email" ? user.email ?? user.phone : user.phone;
       const delivery = await dispatchNotification({
-        to: user.phone,
+        to,
         channel,
         title: input.title,
         body: input.body,

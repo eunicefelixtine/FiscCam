@@ -6,6 +6,7 @@ import { ConnectivityBadge } from "./connectivity-badge";
 import { LocaleSwitcher } from "./locale-switcher";
 import { NavSection, type NavItem } from "./nav-link";
 import { SessionBadge, type SessionSummary } from "./session-badge";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 function navItems(
   locale: Locale,
@@ -27,6 +28,7 @@ function navItems(
         { href: p("/aide"), label: dict.nav.aide },
         { href: p("/assistant"), label: dict.nav.assistant },
         { href: p("/annuaire"), label: dict.nav.annuaire },
+        { href: p("/notifications"), label: dict.nav.notifications },
       ] as NavItem[],
       admin: [] as NavItem[],
     };
@@ -43,6 +45,7 @@ function navItems(
         { href: p("/aide"), label: dict.nav.aide },
         { href: p("/assistant"), label: dict.nav.assistant },
         { href: p("/annuaire"), label: dict.nav.annuaire },
+        { href: p("/notifications"), label: dict.nav.notifications },
       ] as NavItem[],
       admin: [
         { href: p("/admin/regles"), label: dict.nav.adminRules },
@@ -72,6 +75,7 @@ function navItems(
       { href: p("/aide"), label: dict.nav.aide },
       { href: p("/assistant"), label: dict.nav.assistant },
       { href: p("/annuaire"), label: dict.nav.annuaire },
+      { href: p("/notifications"), label: dict.nav.notifications },
     ] as NavItem[],
     admin: [] as NavItem[],
   };
@@ -159,6 +163,7 @@ export function AppShell({
             />
             <ConnectivityBadge locale={locale} />
             <LocaleSwitcher locale={locale} />
+            {session && <NotificationBell locale={locale} dict={dict} userId={session.userId} />}
           </div>
         </header>
 

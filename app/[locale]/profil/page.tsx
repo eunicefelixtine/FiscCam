@@ -45,7 +45,7 @@ export default async function ProfilPage({
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="profil" />
+        <Illustration illustration="profil" />
       </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}

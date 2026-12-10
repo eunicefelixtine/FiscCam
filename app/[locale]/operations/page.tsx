@@ -72,7 +72,7 @@ export default async function OperationsPage({
   return (
       <>
         <div className="mx-auto max-w-md mb-8">
-          <Illustration key="operations" />
+          <Illustration illustration="operations" />
         </div>
         <PageHeader
         eyebrow={dict.nav.operations}

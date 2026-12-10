@@ -30,7 +30,7 @@ export default async function TaxSheetsPage({
   return (
     <div className="space-y-6">
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="fiches" />
+        <Illustration illustration="fiches" />
       </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}

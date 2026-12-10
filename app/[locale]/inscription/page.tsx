@@ -40,7 +40,7 @@ export default async function InscriptionPage({
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="inscription" />
+        <Illustration illustration="inscription" />
       </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}

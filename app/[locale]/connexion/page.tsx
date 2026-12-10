@@ -52,7 +52,7 @@ export default async function ConnexionPage({
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="connexion" />
+        <Illustration illustration="connexion" />
       </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}

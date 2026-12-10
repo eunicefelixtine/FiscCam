@@ -40,7 +40,7 @@ export default async function ObligationsPage({
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="obligations" />
+        <Illustration illustration="obligations" />
       </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}

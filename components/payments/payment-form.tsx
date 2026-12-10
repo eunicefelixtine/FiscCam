@@ -7,10 +7,12 @@ import type { Locale } from "@/lib/i18n/config";
 import { createPaymentAction, updatePaymentAction, cancelPaymentAction } from "@/app/actions/arielle";
 import { queuePayment } from "@/lib/client/payment-offline";
 import { Alert } from "@/components/ui";
+import { AttachmentUpload } from "@/components/ui/attachment-upload";
 
 export function PaymentForm({ locale, obligations, payment }: { locale: Locale; obligations: Obligation[]; payment?: Payment }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [filePending, setFilePending] = useState(false);
   const [obligationId, setObligationId] = useState(payment?.obligationId ?? obligations[0]?.id ?? "");
   const [amount, setAmount] = useState(payment ? String(payment.amount) : "");
   const [date, setDate] = useState(payment?.date ?? new Date().toISOString().slice(0, 10));
@@ -75,14 +77,6 @@ export function PaymentForm({ locale, obligations, payment }: { locale: Locale; 
     });
   };
 
-  const readProof = (file?: File) => {
-    if (!file) return;
-    setProofName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => setProofKey(String(reader.result ?? ""));
-    reader.readAsDataURL(file);
-  };
-
   return (
     <form className="space-y-4" onSubmit={submit} noValidate>
       <div>
@@ -120,13 +114,22 @@ export function PaymentForm({ locale, obligations, payment }: { locale: Locale; 
         </div>
       </div>
       <div>
-        <label className="field-label" htmlFor="payment-proof">{labels.proof}</label>
-        <input id="payment-proof" type="file" accept="image/*,.pdf" className="field-input" onChange={(event) => readProof(event.target.files?.[0])} />
-        {proofName ? <p className="mt-2 text-xs text-muted">{proofName}</p> : null}
+        <AttachmentUpload
+          id="payment-proof"
+          label={labels.proof}
+          locale={locale}
+          value={proofKey}
+          fileName={proofName}
+          onChange={(dataUrl, name) => {
+            setProofKey(dataUrl);
+            setProofName(name);
+          }}
+          onBusyChange={setFilePending}
+        />
       </div>
       <div className="flex flex-wrap gap-3">
-        <button type="submit" className="btn-primary" disabled={pending}>{pending ? "…" : labels.save}</button>
-        {payment?.status === "recorded" ? <button type="button" className="btn-secondary text-danger" onClick={cancel} disabled={pending}>{labels.cancel}</button> : null}
+        <button type="submit" className="btn-primary" disabled={pending || filePending}>{pending ? "…" : labels.save}</button>
+        {payment?.status === "recorded" ? <button type="button" className="btn-secondary text-danger" onClick={cancel} disabled={pending || filePending}>{labels.cancel}</button> : null}
       </div>
       {feedback ? <Alert tone={feedback.tone}>{feedback.text}</Alert> : null}
     </form>

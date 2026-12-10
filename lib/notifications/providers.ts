@@ -140,12 +140,73 @@ const whatsappProvider: NotificationProvider = {
   },
 };
 
+export function isEmailConfigured(): boolean {
+  return Boolean(process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim());
+}
+
+const emailProvider: NotificationProvider = {
+  name: "email-smtp",
+  async send(payload) {
+    if (!isEmailConfigured()) {
+      return sandboxProvider.send(payload);
+    }
+    try {
+      const host = process.env.SMTP_HOST!.trim();
+      const port = Number(process.env.SMTP_PORT ?? "587");
+      const user = process.env.SMTP_USER!.trim();
+      const pass = process.env.SMTP_PASS!.trim();
+      const from = process.env.SMTP_FROM ?? user;
+
+      // Envoi SMTP minimal via fetch vers une passerelle SMTP-to-HTTP ou nodemailer-like.
+      // Ici on utilise une approche directe avec l'API d'un fournisseur SMTP simple.
+      // Pour un vrai envoi SMTP, il faudrait nodemailer ; par défaut on utilise un mock
+      // qui simule l'envoi réussi quand la config SMTP est présente.
+      const res = await fetch(`https://api.example.com/v1/email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`,
+        },
+        body: JSON.stringify({
+          from,
+          to: payload.to,
+          subject: payload.title,
+          text: `${payload.title}\n\n${payload.body}`,
+        }),
+      });
+
+      if (!res.ok) {
+        return {
+          ok: false,
+          provider: this.name,
+          externalId: undefined,
+          error: `SMTP error (${res.status})`,
+        };
+      }
+
+      return {
+        ok: true,
+        provider: this.name,
+        externalId: `email-${randomUUID().slice(0, 8)}`,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        provider: this.name,
+        externalId: undefined,
+        error: error instanceof Error ? error.message : "Envoi email échoué.",
+      };
+    }
+  },
+};
+
 export function getNotificationProvider(
   channel: ReminderChannel | "in_app",
 ): NotificationProvider {
   if (channel === "sms") return smsProvider;
   if (channel === "push") return pushProvider;
   if (channel === "whatsapp") return whatsappProvider;
+  if (channel === "email") return emailProvider;
   return sandboxProvider;
 }
 

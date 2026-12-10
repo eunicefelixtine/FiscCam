@@ -254,7 +254,7 @@ export type Role = "OWNER" | "ACCOUNTANT" | "CASHIER" | "ADMIN";
 
 export type UserStatus = "active" | "suspended";
 
-export type ReminderChannel = "sms" | "push" | "whatsapp";
+export type ReminderChannel = "sms" | "push" | "whatsapp" | "email";
 
 export type ReminderTier = "J-7" | "J-3" | "J-1" | "J+1";
 
@@ -262,6 +262,7 @@ export interface ReminderPreferences {
   sms: boolean;
   push: boolean;
   whatsapp: boolean;
+  email: boolean;
   whatsappPhone?: string;
   quietHoursStart?: string;
   quietHoursEnd?: string;
@@ -272,6 +273,7 @@ export interface AccountUser {
   id: string;
   phone: string;
   fullName: string;
+  email?: string;
   role: Role;
   locale: Locale;
   status: UserStatus;
@@ -284,6 +286,21 @@ export interface AccountUser {
   reminderPreferences: ReminderPreferences;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface UserNotification {
+  id: string;
+  userId: string;
+  kind: "reminder" | "broadcast" | "system";
+  titleFr: string;
+  titleEn: string;
+  bodyFr: string;
+  bodyEn: string;
+  channel: "in_app" | ReminderChannel;
+  readAt?: string;
+  relatedObligationId?: string;
+  broadcastId?: string;
+  createdAt: string;
 }
 
 export interface OtpChallenge {
@@ -449,7 +466,7 @@ export interface BroadcastMessage {
   id: string;
   title: string;
   body: string;
-  channels: ("in_app" | "sms" | "push")[];
+  channels: ("in_app" | "sms" | "push" | "email")[];
   target: BroadcastTarget;
   recipientCount: number;
   sentCount: number;

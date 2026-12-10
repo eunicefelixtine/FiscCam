@@ -52,7 +52,7 @@ export default async function CalendrierPage({
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="calendrier" />
+        <Illustration illustration="calendrier" />
       </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}

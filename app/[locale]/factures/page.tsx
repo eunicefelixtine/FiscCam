@@ -35,7 +35,7 @@ export default async function InvoicesPage({
   return (
       <>
         <div className="mx-auto max-w-md mb-8">
-          <Illustration key="factures" />
+          <Illustration illustration="factures" />
         </div>
         <PageHeader
         eyebrow={dict.nav.factures}

@@ -11,7 +11,7 @@ export interface SupervisionUser {
 
 export interface SupervisionReminder {
   id: string;
-  channel: "sms" | "push" | "whatsapp";
+  channel: "sms" | "push" | "whatsapp" | "email";
   status: "sent" | "failed" | "pending";
   sentAt: string;
 }

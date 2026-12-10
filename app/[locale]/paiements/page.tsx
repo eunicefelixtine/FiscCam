@@ -43,7 +43,7 @@ export default async function PaymentsPage({ params, searchParams }: { params: P
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="paiements" />
+        <Illustration illustration="paiements" />
       </div>
       <PageHeader eyebrow={fr ? "Paiements & tableau de bord" : "Payments & dashboard"} title={fr ? "Mes paiements" : "My payments"} subtitle={fr ? "Suivez les paiements enregistrés et les soldes restant à régler." : "Track recorded payments and balances to settle."} />
 

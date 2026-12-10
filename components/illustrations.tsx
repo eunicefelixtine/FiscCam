@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, isValidElement, type ReactNode } from "react";
+import { cloneElement, type ReactElement, type SVGProps } from "react";
 
 type IllustrationKey =
   | "home"
@@ -264,7 +264,7 @@ const svgEmpty = (
   </svg>
 );
 
-const ILLUSTRATIONS: Record<IllustrationKey, ReactNode> = {
+const ILLUSTRATIONS: Record<IllustrationKey, ReactElement<SVGProps<SVGSVGElement>>> = {
   home: svgHome,
   simulateur: svgSimulateur,
   declaration: svgDeclaration,
@@ -287,16 +287,13 @@ const ILLUSTRATIONS: Record<IllustrationKey, ReactNode> = {
 };
 
 export function Illustration({
-  key,
-  className = "mx-auto w-96 h-96 rounded-3xl border-2 border-primary bg-primary-soft p-8 shadow-lg",
+  illustration,
+  className = "mx-auto size-64 rounded-3xl border-2 border-primary bg-primary-soft p-8 shadow-lg sm:size-72",
 }: {
-  key: IllustrationKey;
+  illustration: IllustrationKey;
   className?: string;
 }) {
-  const svg = ILLUSTRATIONS[key];
-  const element = isValidElement(svg)
-    ? cloneElement(svg as React.ReactElement, { width: "100%", height: "100%" } as any)
-    : svg;
+  const element = cloneElement(ILLUSTRATIONS[illustration], { width: "100%", height: "100%" });
   return (
     <div className={className}>
       <div className="w-full h-full flex items-center justify-center">
@@ -307,12 +304,9 @@ export function Illustration({
 }
 
 export function EmptyIllustration({
-  className = "mx-auto w-72 h-72 rounded-3xl border-2 border-line bg-canvas p-6 shadow-sm",
+  className = "mx-auto size-64 rounded-3xl border-2 border-line bg-canvas p-6 shadow-sm",
 }: { className?: string }) {
-  const svg = ILLUSTRATIONS.empty;
-  const element = isValidElement(svg)
-    ? cloneElement(svg as React.ReactElement, { width: "100%", height: "100%" } as any)
-    : svg;
+  const element = cloneElement(ILLUSTRATIONS.empty, { width: "100%", height: "100%" });
   return (
     <div className={className}>
       <div className="w-full h-full flex items-center justify-center">

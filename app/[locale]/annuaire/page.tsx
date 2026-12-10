@@ -38,7 +38,7 @@ export default async function DirectoryPage({
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="annuaire" />
+        <Illustration illustration="annuaire" />
       </div>
       <PageHeader
         eyebrow={dict.nav.annuaire}

@@ -94,7 +94,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   return (
     <div className="space-y-8">
       <div className="mx-auto mt-8">
-        <Illustration key="home" className="w-64 h-64" />
+        <Illustration illustration="home" className="w-64 h-64" />
       </div>
       <section className="overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-primary via-primary to-primary-dark px-6 py-8 text-white sm:px-10 sm:py-12">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">

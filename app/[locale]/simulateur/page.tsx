@@ -36,7 +36,7 @@ export default async function SimulatorPage({
   return (
       <>
         <div className="mx-auto max-w-md mb-8">
-          <Illustration key="simulateur" />
+          <Illustration illustration="simulateur" />
         </div>
         <PageHeader
         eyebrow={dict.nav.simulateur}

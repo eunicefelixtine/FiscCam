@@ -30,7 +30,7 @@ const baseUser: AccountUser = {
   city: "Douala",
   regime: "IGS",
   merchantId: "m1",
-  reminderPreferences: { sms: true, push: true, whatsapp: false },
+  reminderPreferences: { sms: true, push: true, whatsapp: false, email: false },
   createdAt: "2026-01-01T00:00:00Z",
   updatedAt: "2026-01-01T00:00:00Z",
 };
@@ -81,10 +81,10 @@ describe("moteur de rappels J-7, J-3, J-1 et alerte J+1 (BF-12, BF-13, BF-14)", 
     const asOf = new Date("2026-12-06T12:00:00Z");
     const waUser: AccountUser = {
       ...baseUser,
-      reminderPreferences: { sms: true, push: false, whatsapp: true, whatsappPhone: "+237 699 00 00 00" },
+      reminderPreferences: { sms: true, push: false, whatsapp: true, email: true, whatsappPhone: "+237 699 00 00 00" },
     };
     const cands = computeDueReminderCandidates([makeObl("2026-12-13")], waUser, new Set(), asOf);
-    expect(cands.map((c) => c.channel)).toEqual(["sms", "whatsapp"]);
+    expect(cands.map((c) => c.channel)).toEqual(["sms", "whatsapp", "email"]);
     expect(cands[1].recipient).toBe("+237 699 00 00 00");
   });
 

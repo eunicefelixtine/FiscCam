@@ -28,7 +28,7 @@ export default async function AssistantPage({
   return (
     <>
       <div className="mx-auto max-w-md mb-8">
-        <Illustration key="assistant" />
+        <Illustration illustration="assistant" />
       </div>
       <PageHeader
         eyebrow={dict.nav.assistant}

@@ -40,6 +40,7 @@ export function activeChannelsForUser(user: AccountUser): ReminderChannel[] {
   if (user.reminderPreferences.sms) channels.push("sms");
   if (user.reminderPreferences.push) channels.push("push");
   if (user.reminderPreferences.whatsapp) channels.push("whatsapp");
+  if (user.reminderPreferences.email) channels.push("email");
   return channels;
 }
 
@@ -102,7 +103,9 @@ export function computeDueReminderCandidates(
       const recipient =
         channel === "whatsapp"
           ? user.reminderPreferences.whatsappPhone || user.phone
-          : user.phone;
+          : channel === "email"
+            ? user.email ?? user.phone
+            : user.phone;
 
       candidates.push({
         dedupeKey,
