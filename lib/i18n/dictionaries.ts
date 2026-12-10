@@ -92,7 +92,7 @@ const fr = {
     partages: "Partages sécurisés",
   },
   home: {
-    eyebrow: "Lots TSEFACK Klein & FOKAM Wilfried · Comptes, obligations, calcul, administration",
+    eyebrow: "FiscCam — gestion fiscale des commerçants camerounais",
     title: "Gérez vos obligations, calculez et justifiez votre activité",
     subtitle:
       "Connectez-vous par OTP, suivez vos échéances et rappels, estimez votre impôt selon votre régime, saisissez vos opérations et consultez les fiches fiscales.",
@@ -122,7 +122,7 @@ const fr = {
     cardAdminText: "Règles versionnées, gestion des comptes, diffusions SMS et supervision.",
     open: "Ouvrir",
     demoNotice:
-      "Cette version intègre les lots TSEFACK Klein et FOKAM Wilfried en persistance locale, en attendant le lot Paiements (SEUMEGNE Arielle) et l'intégration PostgreSQL finale (NZEUTEM Eunice).",
+      "Version de démonstration utilisant une persistance locale (JSON). L'intégration PostgreSQL et le lot Paiements seront branchés lors de la clôture finale.",
   },
   simulateur: {
     title: "Simulateur d'impôt",
@@ -443,7 +443,7 @@ const fr = {
     channel: "Canal",
   },
   footer: {
-    lot: "Lots TSEFACK Klein & FOKAM Wilfried — BF-01 à BF-15, BF-27..34, BF-38..44",
+    lot: "FiscCam — gestion fiscale des commerçants camerounais",
     safety: "HTTPS, sessions signées HttpOnly, RBAC et journal d'audit applicatif.",
     demo: "Démonstration locale — aucune donnée réelle.",
   },
@@ -721,7 +721,7 @@ const en: Dictionary = {
     partages: "Secure sharing",
   },
   home: {
-    eyebrow: "TSEFACK Klein & FOKAM Wilfried lots · Accounts, obligations, calculation, admin",
+    eyebrow: "FiscCam — tax management for Cameroonian traders",
     title: "Manage your obligations, calculate and document your business",
     subtitle:
       "Sign in with OTP, track tax deadlines and reminders, estimate your tax by regime, record operations and read clear tax sheets.",
@@ -751,7 +751,7 @@ const en: Dictionary = {
     cardAdminText: "Versioned rules, account management, SMS broadcasts and supervision.",
     open: "Open",
     demoNotice:
-      "This version integrates the TSEFACK Klein and FOKAM Wilfried lots with local persistence, pending the Payments lot (SEUMEGNE Arielle) and final PostgreSQL integration (NZEUTEM Eunice).",
+      "Demonstration version using local persistence (JSON). PostgreSQL integration and the Payments lot will be wired during final handover.",
   },
   simulateur: {
     title: "Tax simulator",
@@ -1071,7 +1071,7 @@ const en: Dictionary = {
     channel: "Channel",
   },
   footer: {
-    lot: "TSEFACK Klein & FOKAM Wilfried lots — BF-01 to BF-15, BF-27..34, BF-38..44",
+    lot: "FiscCam — tax management for Cameroonian traders",
     safety: "HTTPS, signed HttpOnly sessions, RBAC and application-level audit log.",
     demo: "Local demonstration — no real data.",
   },
