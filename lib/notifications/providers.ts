@@ -62,13 +62,53 @@ const smsProvider: NotificationProvider = {
     if (isSmsSandboxMode()) {
       return sandboxProvider.send(payload);
     }
-    // Point de branchement Africa's Talking / Twilio / opérateur local.
-    // En production, appeler l'API HTTP du fournisseur configuré avec `process.env.SMS_API_KEY`.
-    return {
-      ok: true,
-      provider: this.name,
-      externalId: `sms-${randomUUID().slice(0, 8)}`,
-    };
+
+    // Envoi SMS réel via Africa's Talking.
+    // Documentation : https://developers.africastalking.com/docs/messaging/send-sms
+    try {
+      const username = process.env.SMS_USERNAME?.trim() ?? "";
+      const apiKey = process.env.SMS_API_KEY?.trim() ?? "";
+      const to = payload.to.replace(/^\+/, ""); // Africa's Talking attend le numéro sans le "+"
+
+      const body = new URLSearchParams();
+      body.set("username", username);
+      body.set("to", to);
+      body.set("message", `${payload.title}: ${payload.body}`);
+
+      const res = await fetch("https://api.africastalking.com/version1/messaging", {
+        method: "POST",
+        headers: {
+          apiKey,
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json",
+        },
+        body,
+      });
+
+      const text = await res.text();
+
+      if (!res.ok) {
+        return {
+          ok: false,
+          provider: this.name,
+          externalId: undefined,
+          error: `SMS API error (${res.status}): ${text}`,
+        };
+      }
+
+      return {
+        ok: true,
+        provider: this.name,
+        externalId: `sms-${randomUUID().slice(0, 8)}`,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        provider: this.name,
+        externalId: undefined,
+        error: error instanceof Error ? error.message : "Envoi SMS échoué.",
+      };
+    }
   },
 };
 
