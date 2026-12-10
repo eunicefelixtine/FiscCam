@@ -33,7 +33,6 @@ enum Role {
 
 enum Regime {
   IGS
-  REEL_SIMPLIFIE
   REEL
 }
 
@@ -276,10 +275,15 @@ model TaxRuleSet {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
-  // lot Klein — paramètres du réel simplifié et de la TVA
-  reelSimplifieRate    Decimal @db.Decimal(6, 4)
-  reelSimplifieMinimum Int
-  tvaRate              Decimal @db.Decimal(6, 4)
+  // lot Klein — paramètres de l'IGS (loi 2024/020, art. C 40)
+  igsCacRate                    Decimal @db.Decimal(6, 4)
+  igsCgaReductionRate           Decimal @db.Decimal(6, 4)
+  igsProfessionalTurnoverThresh Int
+  // lot Klein — paramètres du régime du réel et de la TVA
+  reelIsRate      Decimal @db.Decimal(6, 4)
+  reelCacRate     Decimal @db.Decimal(6, 4)
+  reelAdvanceRate Decimal @db.Decimal(6, 4)
+  tvaRate         Decimal @db.Decimal(6, 4)
 
   // lot Klein — pénalités (BF-15, calculées par le lot Comptes)
   penaltyMonthlyRate Decimal @db.Decimal(6, 4)
@@ -287,10 +291,12 @@ model TaxRuleSet {
   penaltyGraceDays   Int     @default(30)
 
   // lot Klein — échéances paramétrables
-  igsDeadlineDay   Int @default(30)
-  igsDeadlineMonth Int @default(4)
-  quarterlyDay     Int @default(15)
-  quarterlyMonth   Int @default(1)
+  igsDeclarationDay   Int @default(15)
+  igsDeclarationMonth Int @default(4)
+  igsQuarterlyDay     Int @default(15)
+  igsQuarterlyMonth   Int @default(4)
+  dsfDay              Int @default(15)
+  dsfMonth            Int @default(3)
 
   createdBy User?        @relation("RuleAuthor", fields: [createdById], references: [id])
   brackets  TaxBracket[]

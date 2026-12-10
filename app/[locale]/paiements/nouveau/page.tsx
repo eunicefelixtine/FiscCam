@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
+import { requirePageSession } from "@/lib/auth/session";
 import { listObligations } from "@/lib/store/repository";
 import { Card, CardHeader, PageHeader } from "@/components/ui";
 import { PaymentForm } from "@/components/payments/payment-form";
@@ -15,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function NewPaymentPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  await requirePageSession(locale, `/${locale}/paiements/nouveau`);
   const obligations = await listObligations();
   const fr = locale === "fr";
   return (

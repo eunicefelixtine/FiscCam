@@ -38,7 +38,10 @@ export function diffCalendarDays(targetIso: string, baseIso: string): number {
 }
 
 export interface GenerateObligationsInput {
-  merchant: Pick<MerchantProfile, "id" | "regime" | "estimatedAnnualTurnover">;
+  merchant: Pick<
+    MerchantProfile,
+    "id" | "regime" | "estimatedAnnualTurnover" | "cgaMember" | "isProfessional"
+  >;
   establishment: Pick<Establishment, "id" | "name">;
   year: number;
   ruleSet: TaxRuleSet;
@@ -56,7 +59,10 @@ export function generateAnnualObligations({
   ruleSet,
   now = new Date().toISOString(),
 }: GenerateObligationsInput): Omit<TaxObligation, "id">[] {
-  const estimate = estimateTax(merchant.regime, merchant.estimatedAnnualTurnover, ruleSet);
+  const estimate = estimateTax(merchant.regime, merchant.estimatedAnnualTurnover, ruleSet, {
+    cgaMember: merchant.cgaMember,
+    isProfessional: merchant.isProfessional,
+  });
 
   const shared = {
     merchantId: merchant.id,
@@ -74,69 +80,61 @@ export function generateAnnualObligations({
   };
 
   if (merchant.regime === "IGS") {
-    const dueDate = makeIsoDate(
-      year,
-      ruleSet.deadlines.igsAnnual.month,
-      ruleSet.deadlines.igsAnnual.day,
-    );
-    const annualAmount = estimate.amount ?? 0;
-    return [
-      {
-        ...shared,
-        taxType: "IGS",
-        titleFr: `Impôt Général Synthétique (IGS) ${year} — ${establishment.name}`,
-        titleEn: `General Synthetic Tax (IGS) ${year} — ${establishment.name}`,
-        periodLabel: `${year}`,
-        dueDate,
-        estimatedAmount: annualAmount,
-        notes: estimate.methodFr,
-      },
-      {
-        ...shared,
-        taxType: "PATENTE",
-        titleFr: `Contribution des patentes ${year} — ${establishment.name}`,
-        titleEn: `Business licence (Patente) ${year} — ${establishment.name}`,
-        periodLabel: `${year}`,
-        dueDate: makeIsoDate(year, 2, 28),
-        estimatedAmount: Math.max(15_000, toMoney(annualAmount * 0.25)),
-        notes: "Estimation indicative à vérifier auprès de votre centre des impôts.",
-      },
-    ];
-  }
+    if (!estimate.estimable || estimate.amount === null) {
+      // CA hors IGS : aucune obligation IGS ne doit être générée.
+      return [];
+    }
 
-  if (merchant.regime === "REEL_SIMPLIFIE") {
-    const annualAmount = estimate.amount ?? ruleSet.reelSimplifieMinimum;
-    const quarterlyAmount = toMoney(annualAmount / 4);
-    const { day, month } = ruleSet.deadlines.simplifiedQuarterly;
+    // L'IGS est acquitté par versements trimestriels (art. C 42 LPF) :
+    // 15 avril, 15 juillet, 15 octobre et 15 janvier de l'année suivante.
+    const annualAmount = estimate.amount;
+    const quarterBase = Math.floor(annualAmount / 4);
+    const remainder = annualAmount - quarterBase * 4;
+    const { day, month } = ruleSet.deadlines.igsQuarterly;
+
     const items: Omit<TaxObligation, "id">[] = [0, 1, 2, 3].map((q) => {
-      const targetMonth = ((month - 1 + q * 3) % 12) + 1;
+      const absoluteMonth = month - 1 + q * 3;
+      const dueYear = year + Math.floor(absoluteMonth / 12);
+      const dueMonth = (absoluteMonth % 12) + 1;
+      const amount = q === 3 ? quarterBase + remainder : quarterBase;
       return {
         ...shared,
-        taxType: "REEL_SIMPLIFIE_ACOMPTE" as TaxObligationType,
-        titleFr: `Acompte T${q + 1} (Réel simplifié) — ${establishment.name}`,
-        titleEn: `Q${q + 1} Installment (Simplified actual) — ${establishment.name}`,
+        taxType: "IGS" as TaxObligationType,
+        titleFr: `IGS ${year} — ${q + 1}ᵉ versement trimestriel — ${establishment.name}`,
+        titleEn: `IGS ${year} — quarterly instalment ${q + 1} — ${establishment.name}`,
         periodLabel: `T${q + 1} ${year}`,
-        dueDate: makeIsoDate(year, targetMonth, day),
-        estimatedAmount: quarterlyAmount,
+        dueDate: makeIsoDate(dueYear, dueMonth, day),
+        estimatedAmount: amount,
         notes: estimate.methodFr,
       };
     });
 
-    items.push({
-      ...shared,
-      taxType: "REEL_SIMPLIFIE_SOLDE",
-      titleFr: `Déclaration et solde annuel ${year} — ${establishment.name}`,
-      titleEn: `Annual return & balance ${year} — ${establishment.name}`,
-      periodLabel: `DSF ${year}`,
-      dueDate: makeIsoDate(year, 3, 15),
-      estimatedAmount: Math.max(0, annualAmount - quarterlyAmount * 4),
-      notes: "Solde estimatif après imputation des acomptes trimestriels.",
-    });
+    // La DSF (classes 8 à 10, CA ≥ 10 M) reste due séparément.
+    if (merchant.estimatedAnnualTurnover >= 10_000_000) {
+      items.push({
+        ...shared,
+        taxType: "DSF_ANNUELLE",
+        titleFr: `Déclaration Statistique et Fiscale (DSF) ${year} — ${establishment.name}`,
+        titleEn: `Annual Statistical & Tax Return (DSF) ${year} — ${establishment.name}`,
+        periodLabel: `DSF ${year}`,
+        dueDate: makeIsoDate(
+          year + 1,
+          ruleSet.deadlines.dsfAnnual.month,
+          ruleSet.deadlines.dsfAnnual.day,
+        ),
+        estimatedAmount: 0,
+        notes:
+          "DSF obligatoire pour les contribuables IGS dont le CA atteint 10 millions FCFA.",
+      });
+    }
 
     return items;
   }
 
-  // Régime du Réel : obligations mensuelles (15 du mois suivant) + DSF annuelle
+  // Régime du réel : acomptes mensuels d'IS (2,2 % du CA) + DSF annuelle.
+  const monthlyAdvance = toMoney(
+    (merchant.estimatedAnnualTurnover * ruleSet.reelAdvanceRate) / 12,
+  );
   const monthly: Omit<TaxObligation, "id">[] = Array.from({ length: 12 }, (_, idx) => {
     const periodMonth = idx + 1;
     const dueMonth = periodMonth === 12 ? 1 : periodMonth + 1;
@@ -144,12 +142,13 @@ export function generateAnnualObligations({
     return {
       ...shared,
       taxType: "REEL_MENSUEL" as TaxObligationType,
-      titleFr: `Déclaration mensuelle TVA / acompte (${pad2(periodMonth)}/${year}) — ${establishment.name}`,
-      titleEn: `Monthly VAT / advance return (${pad2(periodMonth)}/${year}) — ${establishment.name}`,
+      titleFr: `Déclaration mensuelle & acompte IS (${pad2(periodMonth)}/${year}) — ${establishment.name}`,
+      titleEn: `Monthly return & corporate-tax advance (${pad2(periodMonth)}/${year}) — ${establishment.name}`,
       periodLabel: `${pad2(periodMonth)}/${year}`,
       dueDate: makeIsoDate(dueYear, dueMonth, 15),
-      estimatedAmount: 0,
-      notes: estimate.methodFr,
+      estimatedAmount: monthlyAdvance,
+      notes:
+        "Acompte indicatif d'IS (2,2 % du CA) ; la TVA et le solde d'IS dépendent de la comptabilité.",
     };
   });
 
@@ -159,7 +158,11 @@ export function generateAnnualObligations({
     titleFr: `Déclaration Statistique et Fiscale (DSF) ${year} — ${establishment.name}`,
     titleEn: `Annual Statistical & Tax Return (DSF) ${year} — ${establishment.name}`,
     periodLabel: `DSF ${year}`,
-    dueDate: makeIsoDate(year + 1, 3, 15),
+    dueDate: makeIsoDate(
+      year + 1,
+      ruleSet.deadlines.dsfAnnual.month,
+      ruleSet.deadlines.dsfAnnual.day,
+    ),
     estimatedAmount: 0,
     notes: "Montant déterminé par la comptabilité complète.",
   });

@@ -11,28 +11,32 @@ export const TAX_SHEETS: TaxSheet[] = [
     summaryFr: "Impôt forfaitaire simplifié pour les petits et moyens commerçants.",
     summaryEn: "Simplified flat tax designed for small and medium traders.",
     whoFr:
-      "Commerçants, artisans et prestataires personnes physiques réalisant un chiffre d'affaires annuel inférieur au seuil légal du réel simplifié (généralement jusqu'à 50 millions FCFA selon la loi de finances).",
+      "Commerçants, artisans et prestataires personnes physiques réalisant un chiffre d'affaires annuel inférieur à 50 millions FCFA, ou à 30 millions FCFA pour les professions libérales (loi n° 2024/020).",
     whoEn:
-      "Sole traders, artisans and service providers whose annual turnover remains below the simplified actual regime threshold (generally up to 50 million FCFA under the Finance Act).",
+      "Sole traders, artisans and service providers with annual turnover below XAF 50 million, or XAF 30 million for liberal professions (Law 2024/020).",
     whenFr:
-      "Déclaration et paiement annuels ou trimestriels selon le calendrier de la DGI (échéance de référence au 30 avril dans le paramétrage courant).",
+      "Quatre versements trimestriels aux 15 avril, 15 juillet, 15 octobre et 15 janvier, avec déclaration annuelle au 15 avril. La DSF est due au 15 mars lorsque le chiffre d'affaires atteint 10 millions FCFA.",
     whenEn:
-      "Annual or quarterly filing and payment according to the DGI calendar (reference deadline on April 30 in current parameters).",
+      "Four quarterly instalments on 15 April, 15 July, 15 October and 15 January, with the annual declaration on 15 April. The DSF is due on 15 March once turnover reaches XAF 10 million.",
     howMuchFr:
-      "Montant forfaitaire fixé par tranche de chiffre d'affaires annuel dans le barème en vigueur. Utilisez le simulateur FiscCam pour obtenir une estimation indicative.",
+      "Montant principal fixé par la classe du barème officiel à 10 classes (art. C 40), diminué de 50 % pour les adhérents d'un CGA, puis majoré de 10 % de centimes additionnels communaux. L'IGS est libératoire de la patente. Utilisez le simulateur FiscCam pour une estimation indicative.",
     howMuchEn:
-      "Fixed bracket amount determined by annual turnover under the active Finance Act scale. Use the FiscCam simulator for an indicative estimate.",
+      "Principal amount set by the official 10-class scale (s. C 40), reduced by 50% for CGA members, then increased by 10% local additional centimes. IGS is paid in lieu of the business licence. Use the FiscCam simulator for an indicative estimate.",
     howToPayFr:
-      "1. Vérifier votre avis d'imposition ou déclaration sur le portail DGI. 2. Payer via Mobile Money agréé, banque partenaire ou guichet du centre des impôts rattaché. 3. Conserver la quittance et l'enregistrer dans FiscCam.",
+      "1. Vérifier votre avis d'imposition ou déclaration sur le portail DGI. 2. Payer chaque versement trimestriel via Mobile Money agréé, banque partenaire ou guichet du centre des impôts rattaché. 3. Conserver la quittance et l'enregistrer dans FiscCam.",
     howToPayEn:
-      "1. Check your assessment or return on the DGI portal. 2. Pay through approved Mobile Money, partner bank or your tax office counter. 3. Keep the receipt and record it in FiscCam.",
+      "1. Check your assessment or return on the DGI portal. 2. Pay each quarterly instalment through approved Mobile Money, partner bank or your tax office counter. 3. Keep the receipt and record it in FiscCam.",
     penaltiesNoteFr:
       "En cas de retard après l'échéance et la période de grâce éventuelle, des intérêts et pénalités de retard s'appliquent sur le solde dû.",
     penaltiesNoteEn:
       "Late filing or payment after the due date and any grace period triggers statutory late-payment penalties on the unpaid balance.",
     relatedGuideSlugs: ["declarer-igs", "obtenir-niu"],
     showSimulatorLink: true,
-    sources: ["Code Général des Impôts du Cameroun (CGI)", "Portail DGI Cameroun (impots.cm)"],
+    sources: [
+      "Loi n° 2024/020 du 23 décembre 2024 portant fiscalité locale (art. C 39-C 44)",
+      "Code Général des Impôts du Cameroun (CGI 2026)",
+      "Portail DGI Cameroun (impots.cm)",
+    ],
     validatedDate: "2026-01-15",
   },
   {
@@ -67,34 +71,37 @@ export const TAX_SHEETS: TaxSheet[] = [
     validatedDate: "2026-01-15",
   },
   {
-    slug: "reel-simplifie",
-    titleFr: "Régime du réel simplifié",
-    titleEn: "Simplified actual regime",
-    summaryFr: "Régime intermédiaire avec acomptes trimestriels et comptabilité allégée.",
-    summaryEn: "Intermediate regime with quarterly instalments and simplified accounting.",
+    slug: "reel",
+    titleFr: "Régime du réel",
+    titleEn: "Actual regime",
+    summaryFr: "Régime de droit commun avec comptabilité complète, TVA et DSF annuelle.",
+    summaryEn: "Standard regime with full accounting, VAT and an annual DSF return.",
     whoFr:
-      "Commerçants et PME dont le chiffre d'affaires annuel dépasse le plafond de l'IGS sans atteindre le seuil du régime réel normal.",
+      "Entreprises dont le chiffre d'affaires atteint ou dépasse 50 millions FCFA (30 millions pour les professions libérales), ainsi que les cas légalement obligés au réel. Depuis la loi n° 2024/020, il n'existe plus de régime intermédiaire « réel simplifié ».",
     whoEn:
-      "Traders and SMEs whose annual turnover exceeds the IGS cap without reaching the full actual regime threshold.",
+      "Businesses whose turnover reaches or exceeds XAF 50 million (XAF 30 million for liberal professions), and cases legally required to use the actual regime. Since Law 2024/020 there is no intermediate “simplified actual” regime.",
     whenFr:
-      "Acomptes trimestriels (échéance de référence au 15 du mois suivant le trimestre) et Déclaration Statistique et Fiscale (DSF) annuelle au 15 mars.",
+      "Déclarations mensuelles de TVA et acomptes d'IS au plus tard le 15 du mois suivant, puis Déclaration Statistique et Fiscale (DSF) annuelle au 15 mars.",
     whenEn:
-      "Quarterly instalments (reference deadline on the 15th following each quarter) and annual DSF return by March 15.",
+      "Monthly VAT returns and corporate-tax advances by the 15th of the following month, then the annual DSF by 15 March.",
     howMuchFr:
-      "Taux proportionnel sur le chiffre d'affaires ou minimum de perception fixé par la loi de finances, régularisé en fin d'exercice.",
+      "Impôt sur les sociétés au taux de 25 % (hors centimes additionnels), acomptes mensuels de 2,2 % du chiffre d'affaires, TVA à 19,25 % et régularisation sur la base de la comptabilité.",
     howMuchEn:
-      "Proportional rate on turnover or statutory minimum contribution under the Finance Act, reconciled at year-end.",
+      "Corporate tax at 25% (excluding local centimes), monthly advances of 2.2% of turnover, VAT at 19.25%, reconciled from the accounts.",
     howToPayFr:
       "Télédéclaration sur le portail DGI, édition de l'avis de paiement (AMR / avis d'imposition), puis virement bancaire ou Mobile Money officiel.",
     howToPayEn:
       "File online on the DGI portal, generate the payment notice, then pay via official bank transfer or approved Mobile Money.",
     penaltiesNoteFr:
-      "Tout retard sur un acompte trimestriel ou sur la DSF génère des intérêts de retard mensuels plafonnés.",
+      "Tout retard sur une déclaration mensuelle ou sur la DSF génère des intérêts de retard mensuels plafonnés.",
     penaltiesNoteEn:
-      "Any delay on a quarterly instalment or the annual DSF triggers capped monthly late-payment interest.",
+      "Any delay on a monthly return or the annual DSF triggers capped monthly late-payment interest.",
     relatedGuideSlugs: ["declarer-igs", "obtenir-niu"],
-    showSimulatorLink: true,
-    sources: ["Code Général des Impôts", "Loi de finances annuelle"],
+    showSimulatorLink: false,
+    sources: [
+      "Loi n° 2024/020 du 23 décembre 2024 portant fiscalité locale",
+      "Code Général des Impôts — impôt sur les sociétés et TVA",
+    ],
     validatedDate: "2026-01-15",
   },
   {

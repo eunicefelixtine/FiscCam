@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
+import { requirePageSession } from "@/lib/auth/session";
 import { listObligations, listPayments } from "@/lib/store/repository";
 import { paymentReport, paymentTaxReport, paymentsToCsv, type ReportPeriod } from "@/lib/domain/arielle-reports";
 import { formatMoney } from "@/lib/domain/money";
@@ -17,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ReportsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ period?: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  await requirePageSession(locale, `/${locale}/rapports`);
   const fr = locale === "fr";
   const query = await searchParams;
   const period: ReportPeriod = query.period === "quarterly" || query.period === "annual" ? query.period : "monthly";

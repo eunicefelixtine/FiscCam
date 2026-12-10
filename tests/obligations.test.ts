@@ -22,40 +22,66 @@ const estBase: Pick<Establishment, "id" | "name"> = {
 };
 
 describe("génération annuelle des obligations (BF-07)", () => {
-  it("génère IGS et patente pour le régime IGS avec montant du barème actif", () => {
+  it("génère 4 versements trimestriels IGS, sans patente ni DSF sous 10 M", () => {
     const list = generateAnnualObligations({
       merchant: merchantBase,
       establishment: estBase,
       year: 2026,
       ruleSet: ruleSet2026,
     });
-    expect(list).toHaveLength(2);
-    expect(list[0].taxType).toBe("IGS");
-    expect(list[0].estimatedAmount).toBe(250_000);
-    expect(list[0].dueDate).toBe("2026-04-30");
+    expect(list).toHaveLength(4);
+    expect(list.every((item) => item.taxType === "IGS")).toBe(true);
+    expect(list[0].estimatedAmount).toBe(82_500);
+    expect(list[0].dueDate).toBe("2026-04-15");
+    expect(list[3].dueDate).toBe("2027-01-15");
+    expect(list.some((item) => item.taxType === "PATENTE")).toBe(false);
   });
 
-  it("génère 4 acomptes trimestriels et 1 solde annuel pour le réel simplifié", () => {
+  it("ajoute la DSF IGS au-delà de 10 M et répartit le montant total", () => {
     const list = generateAnnualObligations({
-      merchant: { ...merchantBase, regime: "REEL_SIMPLIFIE", estimatedAnnualTurnover: 20_000_000 },
+      merchant: { ...merchantBase, estimatedAnnualTurnover: 20_000_000 },
       establishment: estBase,
       year: 2026,
       ruleSet: ruleSet2026,
     });
     expect(list).toHaveLength(5);
-    expect(list.filter((i) => i.taxType === "REEL_SIMPLIFIE_ACOMPTE")).toHaveLength(4);
+    expect(list.filter((item) => item.taxType === "IGS")).toHaveLength(4);
     expect(list[0].estimatedAmount).toBe(275_000);
+    expect(list[4].taxType).toBe("DSF_ANNUELLE");
+    expect(list[4].dueDate).toBe("2027-03-15");
+  });
+
+  it("retire la réduction CGA du montant des versements", () => {
+    const list = generateAnnualObligations({
+      merchant: { ...merchantBase, cgaMember: true },
+      establishment: estBase,
+      year: 2026,
+      ruleSet: ruleSet2026,
+    });
+    expect(list[0].estimatedAmount).toBe(41_250);
   });
 
   it("génère 12 déclarations mensuelles et la DSF pour le régime réel", () => {
     const list = generateAnnualObligations({
-      merchant: { ...merchantBase, regime: "REEL" },
+      merchant: { ...merchantBase, regime: "REEL", estimatedAnnualTurnover: 80_000_000 },
       establishment: estBase,
       year: 2026,
       ruleSet: ruleSet2026,
     });
     expect(list).toHaveLength(13);
+    expect(list[0].taxType).toBe("REEL_MENSUEL");
+    expect(list[0].estimatedAmount).toBe(146_667);
     expect(list[12].taxType).toBe("DSF_ANNUELLE");
+  });
+
+  it("ne génère aucune obligation IGS au-delà du seuil", () => {
+    const list = generateAnnualObligations({
+      merchant: { ...merchantBase, estimatedAnnualTurnover: 55_000_000 },
+      establishment: estBase,
+      year: 2026,
+      ruleSet: ruleSet2026,
+    });
+    expect(list).toHaveLength(0);
   });
 });
 

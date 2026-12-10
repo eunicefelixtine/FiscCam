@@ -21,7 +21,7 @@ FiscCam est une application web responsive installable (PWA) destinée aux comme
 
 ## Objectifs et périmètre
 
-L’application doit aider les commerçants à connaître leurs obligations, éviter les retards, conserver les preuves de paiement et estimer les montants à prévoir. La cible prioritaire est constituée des petits et moyens commerçants, en commençant par l’Impôt Général Synthétique (IGS), puis le régime du réel simplifié. Une interface d’administration web est également prévue.
+L’application doit aider les commerçants à connaître leurs obligations, éviter les retards, conserver les preuves de paiement et estimer les montants à prévoir. La cible prioritaire est constituée des petits et moyens commerçants, en commençant par l’Impôt Général Synthétique (IGS), puis le régime du réel. Une interface d’administration web est également prévue.
 
 - **P1 — MVP :** fonctions indispensables au premier produit utilisable.
 - **P2 — Évolutions importantes :** fonctions à livrer après le MVP.
@@ -53,7 +53,7 @@ Les identifiants ci-dessous servent de référence pour le développement, les t
 |---|---|---|
 | BF-01 | Inscription et connexion par numéro de téléphone camerounais avec code OTP SMS. | P1 |
 | BF-02 | Profil commerçant : nom/raison sociale, NIU validé, activité, ville et centre des impôts. | P1 |
-| BF-03 | Choix du régime (IGS, réel simplifié, réel) déterminant les obligations. | P1 |
+| BF-03 | Choix du régime (IGS ou réel) déterminant les obligations. | P1 |
 | BF-04 | Modification du profil, déconnexion sécurisée et historisation des modifications. | P1 |
 | BF-05 | Plusieurs établissements/points de vente avec obligations et paiements propres. | P2 |
 | BF-06 | Comptes multi-utilisateurs et rôles (propriétaire, comptable, caissier) avec droits associés. | P3 |
@@ -274,7 +274,7 @@ fourni dans `prisma/schema.prisma` comme contrat d'intégration.
 
 | Route | Contenu |
 | --- | --- |
-| `/[locale]/simulateur` | estimation IGS / réel simplifié, barème, source datée, comparaison |
+| `/[locale]/simulateur` | estimation IGS, barème officiel, réduction CGA, CAC et source datée |
 | `/[locale]/declaration` | préremplissage de déclaration à partir des opérations |
 | `/[locale]/operations` | ventes et dépenses, déductibilité, totaux, file hors ligne synchronisable |
 | `/[locale]/factures` | factures avec TVA 19,25 %, fiche imprimable en PDF |

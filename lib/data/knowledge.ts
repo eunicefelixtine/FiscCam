@@ -25,24 +25,24 @@ export const KNOWLEDGE_BASE: KnowledgeEntry[] = [
     questionFr: "Qui paie l'IGS et comment est-il calculé ?",
     questionEn: "Who pays the IGS and how is it calculated?",
     answerFr:
-      "L'Impôt Général Synthétique (IGS) concerne les commerçants dont le chiffre d'affaires annuel reste sous le seuil du régime simplifié. Il est calculé par tranches de chiffre d'affaires, avec un montant annuel fixe par tranche. FiscCam applique le barème paramétré dans le back-office et affiche toujours la version et la date de référence utilisées.",
+      "L'Impôt Général Synthétique (IGS) concerne les commerçants, artisans et prestataires dont le chiffre d'affaires annuel est inférieur à 50 millions FCFA (30 millions pour les professions libérales). Il est calculé selon le barème officiel à 10 classes de l'article C 40 de la loi n° 2024/020 : un montant principal fixe par classe, diminué de 50 % pour les adhérents d'un CGA, puis augmenté de 10 % de centimes additionnels communaux. FiscCam affiche toujours la version du barème et sa date de référence.",
     answerEn:
-      "The General Synthetic Tax (IGS) applies to traders whose annual turnover stays below the simplified regime threshold. It is calculated in turnover brackets with a fixed annual amount per bracket. FiscCam applies the scale configured in the back office and always shows the version and reference date used.",
+      "The General Synthetic Tax (IGS) applies to traders, artisans and service providers with annual turnover below XAF 50 million (XAF 30 million for liberal professions). It uses the official 10-class scale in section C 40 of Law 2024/020: a fixed principal amount per class, reduced by 50% for CGA members, then increased by 10% local additional centimes. FiscCam always shows the scale version and reference date.",
     keywords: ["igs", "impôt général synthétique", "barème", "tranche", "turnover", "chiffre d'affaires"],
-    sources: ["CGI — IGS", "Fiche fiscale IGS"],
+    sources: ["Loi n° 2024/020 du 23 décembre 2024, art. C 40", "Fiche fiscale IGS"],
     validated: true,
   },
   {
     id: "kb-regime",
     category: "compte",
-    questionFr: "Comment choisir entre IGS, réel simplifié et réel ?",
-    questionEn: "How do I choose between IGS, simplified and actual regimes?",
+    questionFr: "Comment choisir entre l'IGS et le régime du réel ?",
+    questionEn: "How do I choose between IGS and the actual regime?",
     answerFr:
-      "Le régime dépend principalement de votre chiffre d'affaires annuel et de la tenue de votre comptabilité. L'IGS est le régime simplifié des petits commerçants ; le réel simplifié s'applique au-delà du seuil IGS ; le régime réel suppose une comptabilité complète. FiscCam propose un simulateur comparatif (IGS / réel simplifié) mais la décision finale relève de votre centre des impôts.",
+      "Le régime dépend du chiffre d'affaires annuel. En dessous de 50 millions FCFA (30 millions pour les professions libérales), vous relevez de l'IGS ; au-delà, vous basculez au régime du réel, qui exige une comptabilité complète et une Déclaration Statistique et Fiscale (DSF). Depuis la loi n° 2024/020, le régime du réel simplifié n'existe plus. FiscCam estime l'IGS et signale le seuil, mais la décision finale relève de votre centre des impôts.",
     answerEn:
-      "The regime mainly depends on your annual turnover and your bookkeeping. IGS is the simplified regime for small traders; the simplified actual regime applies above the IGS threshold; the actual regime requires full accounting. FiscCam provides a comparative simulator (IGS / simplified) but the final decision belongs to your tax office.",
-    keywords: ["régime", "regime", "simplifié", "réel", "seuil", "choisir", "threshold"],
-    sources: ["CGI — régimes d'imposition", "BF-03", "BF-30"],
+      "The regime depends on annual turnover. Below XAF 50 million (XAF 30 million for liberal professions) you fall under IGS; above it, you move to the actual regime, which requires full accounting and an annual statistical and tax return (DSF). Since Law 2024/020, the simplified actual regime no longer exists. FiscCam estimates IGS and flags the threshold, but your tax office makes the final decision.",
+    keywords: ["régime", "regime", "igs", "réel", "seuil", "choisir", "threshold", "dsf"],
+    sources: ["Loi n° 2024/020, art. C 39-C 44", "CGI 2026", "BF-03", "BF-30"],
     validated: true,
   },
   {
@@ -193,7 +193,7 @@ export const GUIDES: Guide[] = [
         en: "File the receipt in the vault and check that the obligation moves to “paid”.",
       },
     ],
-    sources: ["DGI — déclaration IGS", "BF-29", "BF-16", "BF-24"],
+    sources: ["Loi n° 2024/020, art. C 40-C 42", "DGI — déclaration IGS", "BF-29", "BF-16", "BF-24"],
   },
   {
     slug: "patente",

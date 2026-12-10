@@ -10,7 +10,13 @@ export type Locale = "fr" | "en";
 
 export type Money = number;
 
-export type Regime = "IGS" | "REEL_SIMPLIFIE" | "REEL";
+/**
+ * Régimes d'imposition en vigueur depuis la loi n° 2024/020 du 23 décembre 2024
+ * (fiscalité locale) : l'IGS remplace l'impôt libératoire et le régime simplifié.
+ * Il ne reste que l'IGS (CA < 50 M, ou < 30 M pour les professions libérales)
+ * et le régime du réel (CA ≥ seuil, ou cas légaux particuliers).
+ */
+export type Regime = "IGS" | "REEL";
 
 /** Barème IGS : montant annuel fixe par tranche de chiffre d'affaires. */
 export interface TaxBracket {
@@ -50,18 +56,31 @@ export interface TaxRuleSet {
   sourceDate: string;
   notesFr: string;
   notesEn: string;
+  /** Barème IGS officiel (art. C 40 de la loi 2024/020), montants hors CAC. */
   igsBrackets: TaxBracket[];
-  /** Taux du réel simplifié appliqué au chiffre d'affaires. */
-  reelSimplifieRate: number;
-  /** Cotisation minimale du réel simplifié, en XAF. */
-  reelSimplifieMinimum: number;
+  /** Centimes additionnels communaux appliqués au principal IGS (0.10 = 10 %). */
+  igsCacRate: number;
+  /** Réduction IGS pour les adhérents d'un CGA (0.50 = −50 %, art. C 40 al. 2). */
+  igsCgaReductionRate: number;
+  /** Seuil IGS des professions libérales (30 M FCFA depuis la LF 2026). */
+  igsProfessionalTurnoverThreshold: number;
+  /** Taux d'impôt sur les sociétés du régime réel (0.25 = 25 %, hors CAC). */
+  reelIsRate: number;
+  /** Centimes additionnels communaux du régime réel (0.10 = 10 %). */
+  reelCacRate: number;
+  /** Acompte mensuel d'IS du régime réel (0.022 = 2,2 % du CA). */
+  reelAdvanceRate: number;
   /** Taux de TVA (0.1925 = 19,25 %). */
   tvaRate: number;
   penalties: PenaltyParams;
-  /** Échéances par régime (jour/mois), modifiables sans toucher au code. */
+  /** Échéances (jour/mois), modifiables sans toucher au code. */
   deadlines: {
-    igsAnnual: { day: number; month: number };
-    simplifiedQuarterly: { day: number; month: number };
+    /** Déclaration annuelle IGS (15 avril par défaut). */
+    igsDeclaration: { day: number; month: number };
+    /** Premier versement trimestriel IGS (15 avril, puis juillet, octobre, janvier). */
+    igsQuarterly: { day: number; month: number };
+    /** Déclaration statistique et fiscale (DSF) des contribuables du réel. */
+    dsfAnnual: { day: number; month: number };
   };
   createdBy: string;
   createdAt: string;
@@ -73,26 +92,29 @@ export interface TaxEstimate {
   turnover: Money;
   /** `null` lorsque le régime ne permet pas d'estimation automatique. */
   amount: Money | null;
+  /** Principal IGS avant CGA et CAC ; `null` hors IGS. */
+  principalAmount: Money | null;
+  /** Montant de la réduction CGA appliquée. */
+  cgaDiscount: Money;
+  /** Montant des centimes additionnels communaux. */
+  cacAmount: Money;
+  /** Classe IGS (1 à 10), `null` hors IGS. */
+  classNumber: number | null;
+  cgaApplied: boolean;
   estimable: boolean;
+  /** Régime légalement imposé lorsque le CA dépasse le seuil demandé. */
+  regimeRequired: Regime | null;
   /** Explication lisible des paramètres appliqués. */
   methodFr: string;
   methodEn: string;
   bracket: TaxBracket | null;
   rate: number | null;
-  minimumApplied: boolean;
   ruleSetId: string;
   ruleVersion: number;
   ruleYear: number;
   ruleStatus: RuleStatus;
   source: string;
   sourceDate: string;
-}
-
-export interface RegimeComparison {
-  turnover: Money;
-  estimates: TaxEstimate[];
-  cheapest: Regime | null;
-  difference: Money | null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -297,6 +319,10 @@ export interface MerchantProfile {
   taxOffice: string;
   regime: Regime;
   estimatedAnnualTurnover: Money;
+  /** Adhérent d'un Centre de Gestion Agréé : IGS réduit de moitié (art. C 40). */
+  cgaMember?: boolean;
+  /** Profession libérale : seuil IGS de 30 M au lieu de 50 M (LF 2026). */
+  isProfessional?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -343,8 +369,6 @@ export type ObligationSource = "generated" | "manual";
 
 export type TaxObligationType =
   | "IGS"
-  | "REEL_SIMPLIFIE_ACOMPTE"
-  | "REEL_SIMPLIFIE_SOLDE"
   | "REEL_MENSUEL"
   | "DSF_ANNUELLE"
   | "PATENTE"

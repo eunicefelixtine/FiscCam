@@ -26,7 +26,11 @@ export default async function SimulatorPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
-  const [ruleSets, years] = await Promise.all([listRuleSets(), listAvailableYears()]);
+  const [ruleSets, availableYears] = await Promise.all([listRuleSets(), listAvailableYears()]);
+  const years = availableYears.filter((year) =>
+    ruleSets.some((rules) => rules.year === year && rules.status === "published"),
+  );
+  const usableRuleSets = ruleSets.filter((rules) => rules.status === "published");
 
   return (
     <>
@@ -38,7 +42,7 @@ export default async function SimulatorPage({
       {years.length === 0 ? (
         <p className="text-sm text-muted">{dict.home.noRules}</p>
       ) : (
-        <TaxSimulator locale={locale} dict={dict} ruleSets={ruleSets} years={years} />
+        <TaxSimulator locale={locale} dict={dict} ruleSets={usableRuleSets} years={years} />
       )}
     </>
   );

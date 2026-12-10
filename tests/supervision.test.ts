@@ -7,7 +7,7 @@ const input = {
   users: [
     { id: "1", phone: "1", city: "Douala", regime: "IGS" as const, status: "active" as const, createdAt: "2026-11-20T00:00:00Z" },
     { id: "2", phone: "2", city: "Yaoundé", regime: "IGS" as const, status: "suspended" as const, createdAt: "2026-01-01T00:00:00Z" },
-    { id: "3", phone: "3", city: "Douala", regime: "REEL_SIMPLIFIE" as const, status: "active" as const, createdAt: "2026-11-25T00:00:00Z" },
+    { id: "3", phone: "3", city: "Douala", regime: "REEL" as const, status: "active" as const, createdAt: "2026-11-25T00:00:00Z" },
   ],
   reminders: [
     { id: "r1", channel: "sms" as const, status: "sent" as const, sentAt: "2026-11-01T00:00:00Z" },

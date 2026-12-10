@@ -60,16 +60,22 @@ export function RuleEditor({
   const [notesFr, setNotesFr] = useState(source?.notesFr ?? "");
   const [notesEn, setNotesEn] = useState(source?.notesEn ?? "");
   const [brackets, setBrackets] = useState<BracketDraft[]>(bracketDrafts(source));
-  const [rate, setRate] = useState(percent(source?.reelSimplifieRate ?? 0.055));
-  const [minimum, setMinimum] = useState(String(source?.reelSimplifieMinimum ?? 0));
+  const [rate, setRate] = useState(percent(source?.reelIsRate ?? 0.25));
+  const [minimum, setMinimum] = useState(String(source?.igsProfessionalTurnoverThreshold ?? 30000000));
+  const [cac, setCac] = useState(percent(source?.igsCacRate ?? 0.1));
+  const [cga, setCga] = useState(percent(source?.igsCgaReductionRate ?? 0.5));
+  const [reelCac, setReelCac] = useState(percent(source?.reelCacRate ?? 0.1));
+  const [reelAdvance, setReelAdvance] = useState(percent(source?.reelAdvanceRate ?? 0.022));
   const [tva, setTva] = useState(percent(source?.tvaRate ?? 0.1925));
   const [monthly, setMonthly] = useState(percent(source?.penalties.monthlyRate ?? 0.015));
   const [maxRate, setMaxRate] = useState(percent(source?.penalties.maxRate ?? 0.5));
   const [grace, setGrace] = useState(String(source?.penalties.graceDays ?? 30));
-  const [igsDay, setIgsDay] = useState(String(source?.deadlines.igsAnnual.day ?? 30));
-  const [igsMonth, setIgsMonth] = useState(String(source?.deadlines.igsAnnual.month ?? 4));
-  const [qDay, setQDay] = useState(String(source?.deadlines.simplifiedQuarterly.day ?? 15));
-  const [qMonth, setQMonth] = useState(String(source?.deadlines.simplifiedQuarterly.month ?? 1));
+  const [igsDay, setIgsDay] = useState(String(source?.deadlines.igsDeclaration.day ?? 15));
+  const [igsMonth, setIgsMonth] = useState(String(source?.deadlines.igsDeclaration.month ?? 4));
+  const [qDay, setQDay] = useState(String(source?.deadlines.igsQuarterly.day ?? 15));
+  const [qMonth, setQMonth] = useState(String(source?.deadlines.igsQuarterly.month ?? 4));
+  const [dsfDay, setDsfDay] = useState(String(source?.deadlines.dsfAnnual.day ?? 15));
+  const [dsfMonth, setDsfMonth] = useState(String(source?.deadlines.dsfAnnual.month ?? 3));
   const [feedback, setFeedback] = useState<{ tone: "danger" | "success"; text: string } | null>(null);
 
   const updateBracket = (key: string, patch: Partial<BracketDraft>) => {
@@ -92,8 +98,12 @@ export function RuleEditor({
         labelFr: bracket.labelFr.trim(),
         labelEn: bracket.labelEn.trim(),
       })),
-      reelSimplifieRate: Number(rate) / 100,
-      reelSimplifieMinimum: Number(minimum.replace(/[^\d]/g, "")),
+      reelIsRate: Number(rate) / 100,
+      igsCacRate: Number(cac) / 100,
+      igsCgaReductionRate: Number(cga) / 100,
+      igsProfessionalTurnoverThreshold: Number(minimum.replace(/[^\d]/g, "")),
+      reelCacRate: Number(reelCac) / 100,
+      reelAdvanceRate: Number(reelAdvance) / 100,
       tvaRate: Number(tva) / 100,
       penalties: {
         monthlyRate: Number(monthly) / 100,
@@ -101,8 +111,9 @@ export function RuleEditor({
         graceDays: Number(grace),
       },
       deadlines: {
-        igsAnnual: { day: Number(igsDay), month: Number(igsMonth) },
-        simplifiedQuarterly: { day: Number(qDay), month: Number(qMonth) },
+        igsDeclaration: { day: Number(igsDay), month: Number(igsMonth) },
+        igsQuarterly: { day: Number(qDay), month: Number(qMonth) },
+        dsfAnnual: { day: Number(dsfDay), month: Number(dsfMonth) },
       },
     };
 
@@ -290,21 +301,34 @@ export function RuleEditor({
           <CardHeader title={dict.adminRules.simplifiedTitle} />
           <div className="card-pad grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="field-label" htmlFor="rules-rate">
-                {dict.adminRules.rate} (%)
+              <label className="field-label" htmlFor="rules-cac">
+                {dict.adminRules.cacRate}
               </label>
               <input
-                id="rules-rate"
+                id="rules-cac"
                 className="field-input"
                 inputMode="decimal"
-                value={rate}
-                onChange={(event) => setRate(event.target.value)}
+                value={cac}
+                onChange={(event) => setCac(event.target.value)}
                 disabled={readOnly}
               />
             </div>
             <div>
+              <label className="field-label" htmlFor="rules-cga">
+                {dict.adminRules.cgaReduction}
+              </label>
+              <input
+                id="rules-cga"
+                className="field-input"
+                inputMode="decimal"
+                value={cga}
+                onChange={(event) => setCga(event.target.value)}
+                disabled={readOnly}
+              />
+            </div>
+            <div className="sm:col-span-2">
               <label className="field-label" htmlFor="rules-minimum">
-                {dict.adminRules.minimum}
+                {dict.adminRules.professionalThreshold}
               </label>
               <input
                 id="rules-minimum"
@@ -332,6 +356,51 @@ export function RuleEditor({
         </Card>
 
         <Card>
+          <CardHeader title={dict.adminRules.reelTitle} />
+          <div className="card-pad grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="field-label" htmlFor="rules-reel-is">
+                {dict.adminRules.reelIsRate}
+              </label>
+              <input
+                id="rules-reel-is"
+                className="field-input"
+                inputMode="decimal"
+                value={rate}
+                onChange={(event) => setRate(event.target.value)}
+                disabled={readOnly}
+              />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="rules-reel-cac">
+                {dict.adminRules.reelCacRate}
+              </label>
+              <input
+                id="rules-reel-cac"
+                className="field-input"
+                inputMode="decimal"
+                value={reelCac}
+                onChange={(event) => setReelCac(event.target.value)}
+                disabled={readOnly}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="field-label" htmlFor="rules-reel-advance">
+                {dict.adminRules.reelAdvanceRate}
+              </label>
+              <input
+                id="rules-reel-advance"
+                className="field-input"
+                inputMode="decimal"
+                value={reelAdvance}
+                onChange={(event) => setReelAdvance(event.target.value)}
+                disabled={readOnly}
+              />
+            </div>
+          </div>
+        </Card>
+
+        <Card className="md:col-span-2">
           <CardHeader title={dict.adminRules.penaltiesTitle} />
           <div className="card-pad grid gap-4 sm:grid-cols-3">
             <div>
@@ -379,7 +448,7 @@ export function RuleEditor({
 
       <Card>
         <CardHeader title={dict.adminRules.deadlinesTitle} />
-        <div className="card-pad grid gap-4 sm:grid-cols-2">
+        <div className="card-pad grid gap-4 sm:grid-cols-3">
           <div>
             <p className="field-label">{dict.adminRules.igsDeadline}</p>
             <div className="flex gap-2">
@@ -418,6 +487,27 @@ export function RuleEditor({
                 inputMode="numeric"
                 value={qMonth}
                 onChange={(event) => setQMonth(event.target.value)}
+                disabled={readOnly}
+              />
+            </div>
+          </div>
+          <div>
+            <p className="field-label">{dict.adminRules.dsfDeadline}</p>
+            <div className="flex gap-2">
+              <input
+                aria-label={`${dict.adminRules.dsfDeadline} — ${dict.common.date}`}
+                className="field-input"
+                inputMode="numeric"
+                value={dsfDay}
+                onChange={(event) => setDsfDay(event.target.value)}
+                disabled={readOnly}
+              />
+              <input
+                aria-label={`${dict.adminRules.dsfDeadline} — ${locale === "fr" ? "mois" : "month"}`}
+                className="field-input"
+                inputMode="numeric"
+                value={dsfMonth}
+                onChange={(event) => setDsfMonth(event.target.value)}
                 disabled={readOnly}
               />
             </div>

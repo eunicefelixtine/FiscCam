@@ -1,17 +1,48 @@
 import type { TaxRuleSet } from "@/lib/domain/types";
 
 /**
- * Jeux de règles de démonstration.
+ * Jeux de règles fiscales de référence.
  *
- * IMPORTANT : les barèmes ci-dessous sont PROVISOIRES. Ils illustrent le
- * paramétrage versionné du back-office (BF-41) et restent au statut `draft`
- * tant qu'ils n'ont pas été validés par un responsable fiscal. L'application
- * affiche donc systématiquement « barème provisoire » et « estimation non
- * officielle » (BF-28). Aucun taux ne doit être publié sans vérification des
- * textes en vigueur (loi de finances de l'année).
+ * Source principale : loi n° 2024/020 du 23 décembre 2024 portant fiscalité
+ * locale (articles C 39 à C 44), qui crée l'Impôt Général Synthétique (IGS) et
+ * remplace l'impôt libératoire ainsi que le régime simplifié d'imposition.
+ * Le barème ci-dessous est celui de l'article C 40 (10 classes). Les montants
+ * sont les montants « principal » : les centimes additionnels communaux (CAC)
+ * de 10 % sont appliqués séparément, et les adhérents d'un CGA bénéficient de
+ * la réduction de 50 % prévue à l'article C 40 alinéa 2.
+ *
+ * Les seuils, taux et échéances restent paramétrables dans le back-office
+ * (BF-41) afin de suivre chaque loi de finances sans modification du code.
  */
 export function seedRuleSets(): TaxRuleSet[] {
-  const now = new Date("2026-01-15T09:00:00.000Z").toISOString();
+  const barème2025 = [
+    { upTo: 499_999, amount: 20_000, labelFr: "CA < 500 000", labelEn: "Turnover < 500,000" },
+    { upTo: 999_999, amount: 30_000, labelFr: "500 000 – 999 999", labelEn: "500,000 – 999,999" },
+    { upTo: 1_499_999, amount: 40_000, labelFr: "1 000 000 – 1 499 999", labelEn: "1,000,000 – 1,499,999" },
+    { upTo: 1_999_999, amount: 50_000, labelFr: "1 500 000 – 1 999 999", labelEn: "1,500,000 – 1,999,999" },
+    { upTo: 2_499_999, amount: 60_000, labelFr: "2 000 000 – 2 499 999", labelEn: "2,000,000 – 2,499,999" },
+    { upTo: 4_999_999, amount: 150_000, labelFr: "2 500 000 – 4 999 999", labelEn: "2,500,000 – 4,999,999" },
+    { upTo: 9_999_999, amount: 300_000, labelFr: "5 000 000 – 9 999 999", labelEn: "5,000,000 – 9,999,999" },
+    { upTo: 19_999_999, amount: 500_000, labelFr: "10 000 000 – 19 999 999", labelEn: "10,000,000 – 19,999,999" },
+    { upTo: 29_999_999, amount: 1_000_000, labelFr: "20 000 000 – 29 999 999", labelEn: "20,000,000 – 29,999,999" },
+    { upTo: 49_999_999, amount: 2_000_000, labelFr: "30 000 000 – 49 999 999", labelEn: "30,000,000 – 49,999,999" },
+  ];
+
+  const common = {
+    igsCacRate: 0.10,
+    igsCgaReductionRate: 0.50,
+    igsProfessionalTurnoverThreshold: 30_000_000,
+    reelIsRate: 0.25,
+    reelCacRate: 0.10,
+    reelAdvanceRate: 0.022,
+    tvaRate: 0.1925,
+    penalties: { monthlyRate: 0.015, maxRate: 0.5, graceDays: 30 },
+    deadlines: {
+      igsDeclaration: { day: 15, month: 4 },
+      igsQuarterly: { day: 15, month: 4 },
+      dsfAnnual: { day: 15, month: 3 },
+    },
+  };
 
   return [
     {
@@ -19,26 +50,15 @@ export function seedRuleSets(): TaxRuleSet[] {
       year: 2025,
       version: 1,
       status: "archived",
-      source: "Textes fiscaux 2025 (jeu de démonstration)",
-      sourceDate: "2025-01-01",
-      notesFr: "Version historique conservée pour l'audit. Remplacée par le jeu 2026.",
-      notesEn: "Historical version kept for audit. Superseded by the 2026 ruleset.",
-      igsBrackets: [
-        { upTo: 2_000_000, amount: 30_000, labelFr: "CA ≤ 2 000 000", labelEn: "Turnover ≤ 2,000,000" },
-        { upTo: 5_000_000, amount: 90_000, labelFr: "2 000 001 – 5 000 000", labelEn: "2,000,001 – 5,000,000" },
-        { upTo: 10_000_000, amount: 250_000, labelFr: "5 000 001 – 10 000 000", labelEn: "5,000,001 – 10,000,000" },
-        { upTo: 20_000_000, amount: 600_000, labelFr: "10 000 001 – 20 000 000", labelEn: "10,000,001 – 20,000,000" },
-        { upTo: 50_000_000, amount: 1_500_000, labelFr: "20 000 001 – 50 000 000", labelEn: "20,000,001 – 50,000,000" },
-        { upTo: null, amount: 2_500_000, labelFr: "> 50 000 000", labelEn: "> 50,000,000" },
-      ],
-      reelSimplifieRate: 0.055,
-      reelSimplifieMinimum: 300_000,
-      tvaRate: 0.1925,
-      penalties: { monthlyRate: 0.015, maxRate: 0.5, graceDays: 30 },
-      deadlines: {
-        igsAnnual: { day: 30, month: 4 },
-        simplifiedQuarterly: { day: 15, month: 1 },
-      },
+      source:
+        "Loi n° 2024/020 du 23 décembre 2024 portant fiscalité locale, art. C 39-C 44 (CGI 2025)",
+      sourceDate: "2024-12-23",
+      notesFr:
+        "Version historique conservée pour l'audit. Barème officiel IGS à 10 classes, hors CAC et avant réduction CGA.",
+      notesEn:
+        "Historical version kept for audit. Official 10-class IGS scale, excluding CAC and before the CGA reduction.",
+      igsBrackets: barème2025,
+      ...common,
       createdBy: "seed",
       createdAt: "2025-01-10T08:00:00.000Z",
       updatedAt: "2025-12-31T18:00:00.000Z",
@@ -47,32 +67,19 @@ export function seedRuleSets(): TaxRuleSet[] {
       id: "rules-2026-v1",
       year: 2026,
       version: 1,
-      status: "draft",
-      source: "Projet de loi de finances 2026 — barème provisoire à valider",
+      status: "published",
+      source:
+        "Loi n° 2024/020 du 23 décembre 2024 portant fiscalité locale (art. C 40), CGI 2026 et circulaire LF 2026",
       sourceDate: "2026-01-01",
       notesFr:
-        "Barème de travail, non validé. À confronter au texte publié avant toute publication. Les montants ne constituent pas un avis fiscal.",
+        "Barème officiel de l'IGS (10 classes). Les montants affichés ajoutent 10 % de CAC ; les adhérents CGA bénéficient de −50 %. Le seuil des professions libérales est de 30 M FCFA (LF 2026).",
       notesEn:
-        "Working scale, not validated. Must be checked against the published text before release. Amounts are not tax advice.",
-      igsBrackets: [
-        { upTo: 2_000_000, amount: 30_000, labelFr: "CA ≤ 2 000 000", labelEn: "Turnover ≤ 2,000,000" },
-        { upTo: 5_000_000, amount: 90_000, labelFr: "2 000 001 – 5 000 000", labelEn: "2,000,001 – 5,000,000" },
-        { upTo: 10_000_000, amount: 250_000, labelFr: "5 000 001 – 10 000 000", labelEn: "5,000,001 – 10,000,000" },
-        { upTo: 20_000_000, amount: 600_000, labelFr: "10 000 001 – 20 000 000", labelEn: "10,000,001 – 20,000,000" },
-        { upTo: 50_000_000, amount: 1_500_000, labelFr: "20 000 001 – 50 000 000", labelEn: "20,000,001 – 50,000,000" },
-        { upTo: null, amount: 2_500_000, labelFr: "> 50 000 000", labelEn: "> 50,000,000" },
-      ],
-      reelSimplifieRate: 0.055,
-      reelSimplifieMinimum: 300_000,
-      tvaRate: 0.1925,
-      penalties: { monthlyRate: 0.015, maxRate: 0.5, graceDays: 30 },
-      deadlines: {
-        igsAnnual: { day: 30, month: 4 },
-        simplifiedQuarterly: { day: 15, month: 1 },
-      },
+        "Official 10-class IGS scale. Displayed amounts add 10% CAC; CGA members get −50%. The liberal-profession threshold is XAF 30M (2026 Finance Act).",
+      igsBrackets: barème2025,
+      ...common,
       createdBy: "seed",
-      createdAt: now,
-      updatedAt: now,
+      createdAt: "2026-01-15T09:00:00.000Z",
+      updatedAt: "2026-01-15T09:00:00.000Z",
     },
   ];
 }

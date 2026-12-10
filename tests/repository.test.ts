@@ -34,75 +34,107 @@ const sale = (clientId: string, amount = 25_000) => ({
   amount,
 });
 
+function rulesInput(rules: Awaited<ReturnType<Awaited<ReturnType<typeof repository>>["listRuleSets"]>>[number]) {
+  return {
+    year: rules.year,
+    source: rules.source,
+    sourceDate: rules.sourceDate,
+    notesFr: rules.notesFr,
+    notesEn: rules.notesEn,
+    igsBrackets: rules.igsBrackets,
+    igsCacRate: rules.igsCacRate,
+    igsCgaReductionRate: rules.igsCgaReductionRate,
+    igsProfessionalTurnoverThreshold: rules.igsProfessionalTurnoverThreshold,
+    reelIsRate: rules.reelIsRate,
+    reelCacRate: rules.reelCacRate,
+    reelAdvanceRate: rules.reelAdvanceRate,
+    tvaRate: rules.tvaRate,
+    penalties: rules.penalties,
+    deadlines: rules.deadlines,
+  };
+}
+
 describe("base locale et règles (BF-41)", () => {
   it("initialise la base avec les jeux de démonstration", async () => {
     const repo = await repository();
     const ruleSets = await repo.listRuleSets();
     expect(ruleSets.length).toBeGreaterThanOrEqual(2);
     expect(ruleSets[0].year).toBeGreaterThanOrEqual(ruleSets[1].year);
+    expect(ruleSets.some((rules) => rules.status === "published")).toBe(true);
   });
 
   it("refuse de modifier une version publiée", async () => {
     const repo = await repository();
-    const draft = (await repo.listRuleSets()).find((rules) => rules.status === "draft")!;
-    const published = await repo.publishRuleSet(draft.id, "test@fiscam.cm");
-    expect(published.status).toBe("published");
-
-    const input = {
-      year: published.year,
-      source: published.source,
-      sourceDate: published.sourceDate,
-      notesFr: published.notesFr,
-      notesEn: published.notesEn,
-      igsBrackets: published.igsBrackets,
-      reelSimplifieRate: published.reelSimplifieRate,
-      reelSimplifieMinimum: published.reelSimplifieMinimum,
-      tvaRate: published.tvaRate,
-      penalties: published.penalties,
-      deadlines: published.deadlines,
-    };
-    await expect(repo.updateRuleSet(published.id, input, "test@fiscam.cm")).rejects.toThrow(
-      /brouillon/i,
-    );
+    const published = (await repo.listRuleSets()).find((rules) => rules.status === "published")!;
+    await expect(
+      repo.updateRuleSet(published.id, rulesInput(published), "test@fiscam.cm"),
+    ).rejects.toThrow(/brouillon/i);
   });
 
   it("archive l'ancienne version publiée lors d'une nouvelle publication", async () => {
     const repo = await repository();
-    const draft = (await repo.listRuleSets()).find((rules) => rules.status === "draft")!;
-    await repo.publishRuleSet(draft.id, "test@fiscam.cm");
+    const published = (await repo.listRuleSets()).find((rules) => rules.status === "published")!;
 
     const newVersion = await repo.createRuleSetVersion(
       {
-        year: draft.year,
+        ...rulesInput(published),
         source: "Loi de finances — version test",
         sourceDate: "2026-02-01",
-        notesFr: "",
-        notesEn: "",
-        igsBrackets: draft.igsBrackets,
-        reelSimplifieRate: 0.06,
-        reelSimplifieMinimum: draft.reelSimplifieMinimum,
-        tvaRate: draft.tvaRate,
-        penalties: draft.penalties,
-        deadlines: draft.deadlines,
       },
       "test@fiscam.cm",
     );
-    expect(newVersion.version).toBe(draft.version + 1);
+    expect(newVersion.version).toBe(published.version + 1);
     await repo.publishRuleSet(newVersion.id, "test@fiscam.cm");
 
     const all = await repo.listRuleSets();
-    const sameYear = all.filter((rules) => rules.year === draft.year);
+    const sameYear = all.filter((rules) => rules.year === published.year);
     expect(sameYear.filter((rules) => rules.status === "published")).toHaveLength(1);
     expect(sameYear.filter((rules) => rules.status === "archived").length).toBeGreaterThanOrEqual(1);
   });
 
   it("journalise les actions d'administration", async () => {
     const repo = await repository();
-    const draft = (await repo.listRuleSets()).find((rules) => rules.status === "draft")!;
+    const published = (await repo.listRuleSets()).find((rules) => rules.status === "published")!;
+    const draft = await repo.createRuleSetVersion(rulesInput(published), "audit@fiscam.cm");
     await repo.publishRuleSet(draft.id, "audit@fiscam.cm");
     const logs = await repo.listAuditLogs();
     expect(logs[0].action).toBe("rules.publish");
     expect(logs[0].actor).toBe("audit@fiscam.cm");
+  });
+});
+
+describe("paiements unifiés (BF-16)", () => {
+  it("rattache un paiement aux obligations générées et met à jour le solde", async () => {
+    const repo = await repository();
+    const obligations = await repo.listObligations();
+    const target = obligations.find((obligation) => obligation.taxType === "IGS")!;
+    const payment = await repo.createPayment(
+      {
+        obligationId: target.id,
+        amount: 10_000,
+        date: "2026-12-06",
+        method: "cash",
+      },
+      "test@fiscam.cm",
+      target.id.startsWith("obl-") ? "m1" : undefined,
+    );
+    const payments = await repo.listPayments(target.id);
+    expect(payments.map((item) => item.id)).toContain(payment.id);
+    const refreshed = (await repo.listObligations()).find((item) => item.id === target.id)!;
+    expect(["partially_paid", "paid", "late"]).toContain(refreshed.status);
+  });
+
+  it("refuse une obligation d'un autre commerçant", async () => {
+    const repo = await repository();
+    const obligations = await repo.listObligations();
+    const target = obligations.find((obligation) => obligation.id.startsWith("obl-"))!;
+    await expect(
+      repo.createPayment(
+        { obligationId: target.id, amount: 1_000, date: "2026-12-06", method: "cash" },
+        "test@fiscam.cm",
+        "autre-merchant",
+      ),
+    ).rejects.toThrow(/appartient/i);
   });
 });
 

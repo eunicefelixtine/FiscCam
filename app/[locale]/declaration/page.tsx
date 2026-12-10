@@ -22,7 +22,7 @@ export async function generateMetadata({
   return { title: getDictionary(locale).declaration.title };
 }
 
-const REGIMES = ["IGS", "REEL_SIMPLIFIE"] as const;
+const REGIMES = ["IGS", "REEL"] as const;
 
 export default async function DeclarationPage({
   params,

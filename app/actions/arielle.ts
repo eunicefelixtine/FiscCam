@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAuthenticatedSession, resolveMerchantActionContext } from "@/lib/auth/session";
 import {
   cancelPayment,
   createDocument,
@@ -25,7 +26,8 @@ export async function createPaymentAction(input: unknown): Promise<ActionResult<
   const parsed = paymentSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
-    const payment = await createPayment(parsed.data);
+    const ctx = await resolveMerchantActionContext("obligations.write");
+    const payment = await createPayment(parsed.data, ctx.actor, ctx.merchantId);
     revalidatePath("/", "layout");
     return { ok: true, data: { id: payment.id } };
   } catch (error) {
@@ -37,7 +39,8 @@ export async function updatePaymentAction(id: string, input: unknown): Promise<A
   const parsed = paymentUpdateSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
-    const payment = await updatePayment(id, parsed.data);
+    const ctx = await resolveMerchantActionContext("obligations.write");
+    const payment = await updatePayment(id, parsed.data, ctx.actor, ctx.merchantId);
     revalidatePath("/", "layout");
     return { ok: true, data: { id: payment.id } };
   } catch (error) {
@@ -47,7 +50,8 @@ export async function updatePaymentAction(id: string, input: unknown): Promise<A
 
 export async function cancelPaymentAction(id: string): Promise<ActionResult<{ id: string }>> {
   try {
-    const payment = await cancelPayment(id);
+    const ctx = await resolveMerchantActionContext("obligations.write");
+    const payment = await cancelPayment(id, ctx.actor, ctx.merchantId);
     revalidatePath("/", "layout");
     return { ok: true, data: { id: payment.id } };
   } catch (error) {
@@ -59,7 +63,9 @@ export async function createDocumentAction(input: unknown): Promise<ActionResult
   const parsed = documentInputSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
-    const document = await createDocument(parsed.data);
+    const sessionCtx = await requireAuthenticatedSession();
+    const actor = `${sessionCtx.user.fullName} (${sessionCtx.user.phone})`;
+    const document = await createDocument(parsed.data, actor);
     revalidatePath("/", "layout");
     return { ok: true, data: { id: document.id } };
   } catch (error) {
@@ -71,7 +77,9 @@ export async function updateDocumentAction(id: string, input: unknown): Promise<
   const parsed = documentInputSchema.safeParse(input);
   if (!parsed.success) return zodToActionResult(parsed.error);
   try {
-    const document = await updateDocument(id, parsed.data);
+    const sessionCtx = await requireAuthenticatedSession();
+    const actor = `${sessionCtx.user.fullName} (${sessionCtx.user.phone})`;
+    const document = await updateDocument(id, parsed.data, actor);
     revalidatePath("/", "layout");
     return { ok: true, data: { id: document.id } };
   } catch (error) {
@@ -81,7 +89,9 @@ export async function updateDocumentAction(id: string, input: unknown): Promise<
 
 export async function deleteDocumentAction(id: string): Promise<ActionResult<{ id: string }>> {
   try {
-    await deleteDocument(id);
+    const sessionCtx = await requireAuthenticatedSession();
+    const actor = `${sessionCtx.user.fullName} (${sessionCtx.user.phone})`;
+    await deleteDocument(id, actor);
     revalidatePath("/", "layout");
     return { ok: true, data: { id } };
   } catch (error) {

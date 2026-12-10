@@ -1,31 +1,68 @@
 import { describe, expect, it } from "vitest";
 import {
   bracketForTurnover,
-  compareRegimes,
   estimateTax,
+  igsThreshold,
   nextDeadline,
   pickRuleSetForYear,
+  regimeForTurnover,
   TaxValidationError,
 } from "@/lib/domain/tax";
 import { seedRuleSets } from "@/lib/data/rules";
 
 const rules = seedRuleSets().find((set) => set.year === 2026)!;
 
-describe("estimateTax — IGS (BF-27)", () => {
-  it("applique le montant fixe de la tranche basse", () => {
-    const result = estimateTax("IGS", 1_200_000, rules);
+describe("barème IGS officiel (art. C 40, loi 2024/020)", () => {
+  it("applique la classe 1 (CA < 500 000) à 20 000 FCFA principal", () => {
+    const result = estimateTax("IGS", 499_999, rules);
     expect(result.estimable).toBe(true);
-    expect(result.amount).toBe(30_000);
-    expect(result.bracket?.upTo).toBe(2_000_000);
+    expect(result.classNumber).toBe(1);
+    expect(result.principalAmount).toBe(20_000);
+    expect(result.cacAmount).toBe(2_000);
+    expect(result.amount).toBe(22_000);
   });
 
-  it("respecte la borne haute incluse", () => {
-    expect(estimateTax("IGS", 2_000_000, rules).amount).toBe(30_000);
-    expect(estimateTax("IGS", 2_000_001, rules).amount).toBe(90_000);
+  it("respecte les bornes hautes incluses entre classes", () => {
+    expect(estimateTax("IGS", 1_499_999, rules).principalAmount).toBe(40_000);
+    expect(estimateTax("IGS", 1_500_000, rules).principalAmount).toBe(50_000);
+    expect(estimateTax("IGS", 2_499_999, rules).principalAmount).toBe(60_000);
+    expect(estimateTax("IGS", 2_500_000, rules).principalAmount).toBe(150_000);
   });
 
-  it("utilise la dernière tranche ouverte", () => {
-    expect(estimateTax("IGS", 80_000_000, rules).amount).toBe(2_500_000);
+  it("utilise la classe 10 pour la dernière tranche", () => {
+    const result = estimateTax("IGS", 49_999_999, rules);
+    expect(result.classNumber).toBe(10);
+    expect(result.principalAmount).toBe(2_000_000);
+    expect(result.amount).toBe(2_200_000);
+  });
+
+  it("applique 10 % de CAC sur le principal", () => {
+    const result = estimateTax("IGS", 8_500_000, rules);
+    expect(result.principalAmount).toBe(300_000);
+    expect(result.cacAmount).toBe(30_000);
+    expect(result.amount).toBe(330_000);
+  });
+
+  it("applique la réduction CGA de 50 % avant les CAC", () => {
+    const result = estimateTax("IGS", 8_500_000, rules, { cgaMember: true });
+    expect(result.cgaApplied).toBe(true);
+    expect(result.cgaDiscount).toBe(150_000);
+    expect(result.cacAmount).toBe(15_000);
+    expect(result.amount).toBe(165_000);
+  });
+
+  it("refuse l'IGS au-delà du seuil et signale le régime du réel", () => {
+    const result = estimateTax("IGS", 50_000_000, rules);
+    expect(result.estimable).toBe(false);
+    expect(result.amount).toBeNull();
+    expect(result.regimeRequired).toBe("REEL");
+  });
+
+  it("abaisse le seuil à 30 M pour les professions libérales", () => {
+    expect(estimateTax("IGS", 35_000_000, rules).estimable).toBe(true);
+    const professional = estimateTax("IGS", 35_000_000, rules, { isProfessional: true });
+    expect(professional.estimable).toBe(false);
+    expect(professional.regimeRequired).toBe("REEL");
   });
 
   it("retourne null si aucune tranche ne couvre le CA", () => {
@@ -36,28 +73,22 @@ describe("estimateTax — IGS (BF-27)", () => {
   });
 });
 
-describe("estimateTax — réel simplifié", () => {
-  it("applique le taux paramétré", () => {
-    const result = estimateTax("REEL_SIMPLIFIE", 20_000_000, rules);
-    expect(result.amount).toBe(1_100_000);
-    expect(result.minimumApplied).toBe(false);
+describe("seuils et régime applicable", () => {
+  it("calcule le seuil IGS général et professionnel", () => {
+    expect(igsThreshold(rules)).toBe(50_000_000);
+    expect(igsThreshold(rules, true)).toBe(30_000_000);
   });
 
-  it("applique la cotisation minimale sous le seuil", () => {
-    const result = estimateTax("REEL_SIMPLIFIE", 1_000_000, rules);
-    expect(result.amount).toBe(300_000);
-    expect(result.minimumApplied).toBe(true);
-  });
-
-  it("arrondit au franc CFA", () => {
-    // 10 000 001 × 5,5 % = 550 000,055
-    expect(estimateTax("REEL_SIMPLIFIE", 10_000_001, rules).amount).toBe(550_000);
+  it("détermine le régime selon le chiffre d'affaires", () => {
+    expect(regimeForTurnover(20_000_000, rules)).toBe("IGS");
+    expect(regimeForTurnover(50_000_000, rules)).toBe("REEL");
+    expect(regimeForTurnover(35_000_000, rules, true)).toBe("REEL");
   });
 });
 
 describe("estimateTax — robustesse", () => {
   it("n'estime pas le régime réel", () => {
-    const result = estimateTax("REEL", 20_000_000, rules);
+    const result = estimateTax("REEL", 80_000_000, rules);
     expect(result.estimable).toBe(false);
     expect(result.amount).toBeNull();
     expect(result.methodFr).toMatch(/comptabilité/i);
@@ -76,37 +107,9 @@ describe("estimateTax — robustesse", () => {
     const result = estimateTax("IGS", 1_000_000, rules);
     expect(result.ruleSetId).toBe(rules.id);
     expect(result.ruleVersion).toBe(rules.version);
-    expect(result.ruleStatus).toBe("draft");
+    expect(result.ruleStatus).toBe("published");
     expect(result.sourceDate).toBe("2026-01-01");
-    expect(result.source.length).toBeGreaterThan(10);
-  });
-});
-
-describe("compareRegimes (BF-30)", () => {
-  it("compare IGS et réel simplifié", () => {
-    const comparison = compareRegimes(20_000_000, rules);
-    expect(comparison.estimates).toHaveLength(2);
-    expect(comparison.cheapest).toBe("IGS"); // 600 000 contre 1 100 000
-    expect(comparison.difference).toBe(500_000);
-  });
-
-  it("signale l'égalité sans écart", () => {
-    const equalRules = {
-      ...rules,
-      igsBrackets: [
-        { upTo: null, amount: 300_000, labelFr: "Toutes tranches", labelEn: "All brackets" },
-      ],
-      reelSimplifieRate: 0,
-      reelSimplifieMinimum: 300_000,
-    };
-    const comparison = compareRegimes(900_000, equalRules);
-    expect(comparison.difference).toBe(0);
-    expect(comparison.cheapest).not.toBeNull();
-  });
-
-  it("n'accepte qu'un CA positif pour la comparaison", () => {
-    const comparison = compareRegimes(0, rules);
-    expect(comparison.estimates.length).toBe(2);
+    expect(result.source).toMatch(/2024\/020/);
   });
 });
 
@@ -129,16 +132,21 @@ describe("sélection des règles et échéances (BF-41)", () => {
   });
 
   it("trouve la tranche correspondante", () => {
-    expect(bracketForTurnover(rules.igsBrackets, 6_000_000)?.amount).toBe(250_000);
+    expect(bracketForTurnover(rules.igsBrackets, 6_000_000)?.amount).toBe(300_000);
   });
 
-  it("calcule la prochaine échéance IGS", () => {
+  it("calcule la prochaine échéance de déclaration IGS au 15 avril", () => {
     const deadline = nextDeadline(rules, "IGS", new Date("2026-02-01T00:00:00Z"));
-    expect(deadline?.toISOString().slice(0, 10)).toBe("2026-04-30");
+    expect(deadline?.toISOString().slice(0, 10)).toBe("2026-04-15");
   });
 
   it("reporte l'échéance IGS à l'année suivante si dépassée", () => {
     const deadline = nextDeadline(rules, "IGS", new Date("2026-06-01T00:00:00Z"));
-    expect(deadline?.toISOString().slice(0, 10)).toBe("2027-04-30");
+    expect(deadline?.toISOString().slice(0, 10)).toBe("2027-04-15");
+  });
+
+  it("applique la DSF du régime réel au 15 mars de l'année suivante", () => {
+    const deadline = nextDeadline(rules, "REEL", new Date("2026-06-01T00:00:00Z"));
+    expect(deadline?.toISOString().slice(0, 10)).toBe("2027-03-15");
   });
 });

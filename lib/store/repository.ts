@@ -18,8 +18,10 @@ import type {
   ProfileChangeRecord,
   ReminderDispatchRecord,
   ReminderPreferences,
+  Regime,
   SaleOperation,
   TaxObligation,
+  TaxObligationType,
   TaxRuleSet,
   UserNotification,
   UserSession,
@@ -27,7 +29,7 @@ import type {
 } from "@/lib/domain/types";
 import { buildInvoice, getCategory, nextInvoiceNumber } from "@/lib/domain/operations";
 import { pickRuleSetForYear } from "@/lib/domain/tax";
-import { computeSupervisionMetrics, type SupervisionMetrics } from "@/lib/domain/supervision";
+import { computeSupervisionMetrics, type SupervisionMetrics, type SupervisionPayment } from "@/lib/domain/supervision";
 import { computeProfileDiff } from "@/lib/domain/accounts";
 import {
   generateAnnualObligations,
@@ -112,7 +114,54 @@ async function read(): Promise<FiscalDatabase> {
   parsed.arielleObligations ??= fallback.arielleObligations;
   parsed.ariellePayments ??= fallback.ariellePayments;
   parsed.documents ??= fallback.documents;
+  migrateDatabase(parsed as FiscalDatabase);
   return parsed as FiscalDatabase;
+}
+
+/**
+ * Migration defensive des données persistées avant la réforme de la fiscalité
+ * locale (loi n° 2024/020) : le régime `REEL_SIMPLIFIE` n'existe plus et les
+ * jeux de règles doivent porter les paramètres CAC / CGA / échéances.
+ */
+function migrateDatabase(db: FiscalDatabase): void {
+  const normalizeRegime = (value: unknown) =>
+    value === "REEL_SIMPLIFIE" ? "IGS" : (value as Regime);
+
+  for (const account of db.accounts ?? []) account.regime = normalizeRegime(account.regime);
+  for (const merchant of db.merchants ?? []) merchant.regime = normalizeRegime(merchant.regime);
+  for (const user of db.users ?? []) user.regime = normalizeRegime(user.regime);
+  for (const obligation of db.obligations ?? []) {
+    obligation.regime = normalizeRegime(obligation.regime);
+    if (
+      obligation.taxType === ("REEL_SIMPLIFIE_ACOMPTE" as TaxObligationType) ||
+      obligation.taxType === ("REEL_SIMPLIFIE_SOLDE" as TaxObligationType)
+    ) {
+      obligation.taxType = "IGS";
+    }
+  }
+
+  for (const rules of db.ruleSets ?? []) {
+    const legacy = rules as TaxRuleSet & {
+      reelSimplifieRate?: number;
+      reelSimplifieMinimum?: number;
+      deadlines?: Record<string, { day: number; month: number }>;
+    };
+    legacy.igsCacRate ??= 0.1;
+    legacy.igsCgaReductionRate ??= 0.5;
+    legacy.igsProfessionalTurnoverThreshold ??= 30_000_000;
+    legacy.reelIsRate ??= 0.25;
+    legacy.reelCacRate ??= 0.1;
+    legacy.reelAdvanceRate ??= 0.022;
+    const deadlines = (legacy.deadlines ?? {}) as Record<string, { day: number; month: number }>;
+    deadlines.igsDeclaration ??= deadlines.igsAnnual ?? { day: 15, month: 4 };
+    deadlines.igsQuarterly ??= deadlines.simplifiedQuarterly ?? { day: 15, month: 4 };
+    deadlines.dsfAnnual ??= { day: 15, month: 3 };
+    delete deadlines.igsAnnual;
+    delete deadlines.simplifiedQuarterly;
+    legacy.deadlines = deadlines as TaxRuleSet["deadlines"];
+    delete legacy.reelSimplifieRate;
+    delete legacy.reelSimplifieMinimum;
+  }
 }
 
 export async function readDb(): Promise<FiscalDatabase> {
@@ -999,7 +1048,11 @@ export async function updateMerchantProfile(
     const changedKeys = Object.keys(diff);
     const nowIso = new Date().toISOString();
 
-    Object.assign(merchant, input, { updatedAt: nowIso });
+    Object.assign(merchant, input, {
+      cgaMember: input.cgaMember ?? merchant.cgaMember ?? false,
+      isProfessional: input.isProfessional ?? merchant.isProfessional ?? false,
+      updatedAt: nowIso,
+    });
 
     const owner = db.accounts.find((acc) => acc.id === merchant.ownerUserId);
     if (owner) {
@@ -1251,9 +1304,15 @@ export async function updateReminderPreferences(
 
 function computePaidMap(db: FiscalDatabase): Map<string, number> {
   const paidByObligation = new Map<string, number>();
-  for (const p of db.payments) {
-    if (!p.obligationId) continue;
-    paidByObligation.set(p.obligationId, (paidByObligation.get(p.obligationId) ?? 0) + p.amount);
+  // Les paiements du lot Paiements (ariellePayments) sont la source de vérité.
+  // `db.payments` n'est qu'un miroir de supervision : on ne le compte pas ici
+  // pour éviter tout double comptage.
+  for (const p of db.ariellePayments ?? []) {
+    if (p.status !== "recorded") continue;
+    paidByObligation.set(
+      p.obligationId,
+      (paidByObligation.get(p.obligationId) ?? 0) + p.amount,
+    );
   }
   return paidByObligation;
 }
@@ -1284,7 +1343,7 @@ export async function getObligationDetail(
 ): Promise<{
   obligation: ObligationWithStatus;
   establishment: Establishment | null;
-  payments: FiscalDatabase["payments"];
+  payments: Payment[];
   reminders: ReminderDispatchRecord[];
 } | null> {
   const db = await read();
@@ -1305,7 +1364,7 @@ export async function getObligationDetail(
   );
   const establishment =
     db.establishments.find((est) => est.id === raw.establishmentId) ?? null;
-  const payments = db.payments.filter((p) => p.obligationId === raw.id);
+  const payments = (db.ariellePayments ?? []).filter((p) => p.obligationId === raw.id);
   const reminders = db.reminderLogs.filter((r) => r.obligationId === raw.id);
 
   return { obligation, establishment, payments, reminders };
@@ -1700,10 +1759,105 @@ export async function createAndSendBroadcast(
 /* Paiements, documents Arielle (BF-16 à BF-26)                        */
 /* ------------------------------------------------------------------ */
 
-export async function listObligations(): Promise<Obligation[]> {
-  const db = await read();
-  return [...(db.arielleObligations ?? [])].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+/**
+ * Miroir de supervision (BF-44) : `db.payments` est dérivé des paiements
+ * réellement enregistrés. Il n'est jamais saisi à la main.
+ */
+/**
+ * Vérifie qu'un paiement porte sur une obligation de l'espace commerçant.
+ * Les obligations historiques du lot Paiements n'ont pas de `merchantId` :
+ * elles restent accessibles à tout compte authentifié pour la démo.
+ */
+function assertPaymentBelongsToMerchant(
+  db: FiscalDatabase,
+  payment: Payment,
+  merchantId: string,
+): void {
+  const generated = db.obligations.find((item) => item.id === payment.obligationId);
+  if (generated && generated.merchantId !== merchantId) {
+    throw new Error("Ce paiement n'appartient pas à votre espace.");
+  }
 }
+
+function syncSupervisionPayment(db: FiscalDatabase, payment: Payment): void {  db.payments ??= [];
+  const index = db.payments.findIndex((item) => item.id === payment.id);
+  if (payment.status === "cancelled") {
+    if (index >= 0) db.payments.splice(index, 1);
+    return;
+  }
+  const mirrored: SupervisionPayment = {
+    id: payment.id,
+    amount: payment.amount,
+    date: payment.date,
+    obligationId: payment.obligationId,
+    method: payment.method,
+    reference: payment.reference,
+  };
+  if (index >= 0) db.payments[index] = mirrored;
+  else db.payments.push(mirrored);
+}
+
+export async function listObligations(asOfDate = new Date()): Promise<Obligation[]> {
+  const db = await read();
+  const payments = db.ariellePayments ?? [];
+  const paidByObligation = computePaidMap(db);
+  const today = asOfDate.toISOString().slice(0, 10);
+
+  const statusFor = (dueDate: string, amountDue: number, paid: number): Obligation["status"] => {
+    if (paid >= amountDue) return "paid";
+    if (paid > 0) return dueDate < today ? "late" : "partially_paid";
+    return dueDate < today ? "late" : "due";
+  };
+
+  const generated: Obligation[] = db.obligations.map((obligation) => {
+    const labels = TAX_TYPE_LABELS[obligation.taxType] ?? {
+      fr: obligation.taxType,
+      en: obligation.taxType,
+    };
+    const paid = paidByObligation.get(obligation.id) ?? 0;
+    return {
+      id: obligation.id,
+      taxType: obligation.taxType,
+      taxTypeLabelFr: labels.fr,
+      taxTypeLabelEn: labels.en,
+      period: obligation.periodLabel,
+      dueDate: obligation.dueDate,
+      amountDue: obligation.estimatedAmount,
+      status: statusFor(obligation.dueDate, obligation.estimatedAmount, paid),
+      createdAt: obligation.createdAt,
+      updatedAt: obligation.updatedAt,
+    };
+  });
+
+  // Compatibilité : les obligations créées par le lot Paiements restent visibles.
+  const legacy: Obligation[] = (db.arielleObligations ?? []).map((obligation) => {
+    const paid = payments
+      .filter((payment) => payment.status === "recorded" && payment.obligationId === obligation.id)
+      .reduce((sum, payment) => sum + payment.amount, 0);
+    return {
+      ...obligation,
+      status:
+        obligation.status === "cancelled"
+          ? "cancelled"
+          : statusFor(obligation.dueDate, obligation.amountDue, paid),
+    };
+  });
+
+  const merged = new Map<string, Obligation>();
+  for (const obligation of [...generated, ...legacy]) {
+    if (!merged.has(obligation.id)) merged.set(obligation.id, obligation);
+  }
+  return [...merged.values()].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+}
+
+const TAX_TYPE_LABELS: Record<string, { fr: string; en: string }> = {
+  IGS: { fr: "Impôt Général Synthétique (IGS)", en: "General Synthetic Tax (IGS)" },
+  REEL_MENSUEL: { fr: "Déclaration mensuelle", en: "Monthly return" },
+  DSF_ANNUELLE: { fr: "Déclaration statistique et fiscale (DSF)", en: "Annual statistical & tax return (DSF)" },
+  PATENTE: { fr: "Patente", en: "Business licence" },
+  TAXE_COMMUNALE: { fr: "Taxe communale", en: "Municipal tax" },
+  AUTRE: { fr: "Autre impôt", en: "Other tax" },
+};
 
 export async function listPayments(obligationId?: string): Promise<Payment[]> {
   const db = await read();
@@ -1717,10 +1871,17 @@ export async function getPayment(id: string): Promise<Payment | null> {
   return (db.ariellePayments ?? []).find((payment) => payment.id === id) ?? null;
 }
 
-export async function createPayment(input: PaymentInput, actor = "usager-demo"): Promise<Payment> {
+export async function createPayment(input: PaymentInput, actor = "usager-demo", merchantId?: string): Promise<Payment> {
   return mutate((db) => {
-    if (!(db.arielleObligations ?? []).some((obligation) => obligation.id === input.obligationId)) {
+    const generated = db.obligations.find((obligation) => obligation.id === input.obligationId);
+    const legacy = (db.arielleObligations ?? []).some(
+      (obligation) => obligation.id === input.obligationId,
+    );
+    if (!generated && !legacy) {
       throw new Error("Obligation introuvable.");
+    }
+    if (merchantId && generated && generated.merchantId !== merchantId) {
+      throw new Error("Cette obligation n'appartient pas à votre espace.");
     }
     db.ariellePayments ??= [];
     const now = new Date().toISOString();
@@ -1743,32 +1904,37 @@ export async function createPayment(input: PaymentInput, actor = "usager-demo"):
       updatedAt: now,
     };
     db.ariellePayments.push(payment);
+    syncSupervisionPayment(db, payment);
     audit(db, actor, "payment.create", "Payment", payment.id, `Paiement de ${payment.amount} FCFA enregistré.`);
     return payment;
   });
 }
 
-export async function updatePayment(id: string, input: PaymentUpdateInput, actor = "usager-demo"): Promise<Payment> {
+export async function updatePayment(id: string, input: PaymentUpdateInput, actor = "usager-demo", merchantId?: string): Promise<Payment> {
   return mutate((db) => {
     const payment = (db.ariellePayments ?? []).find((item) => item.id === id);
     if (!payment) throw new Error("Paiement introuvable.");
     if (payment.status === "cancelled") throw new Error("Un paiement annulé ne peut pas être modifié.");
+    if (merchantId) assertPaymentBelongsToMerchant(db, payment, merchantId);
     Object.assign(payment, input, { updatedAt: new Date().toISOString() });
+    syncSupervisionPayment(db, payment);
     audit(db, actor, "payment.update", "Payment", payment.id, "Modification du paiement.");
     return payment;
   });
 }
 
-export async function cancelPayment(id: string, actor = "usager-demo"): Promise<Payment> {
+export async function cancelPayment(id: string, actor = "usager-demo", merchantId?: string): Promise<Payment> {
   return mutate((db) => {
     const payment = (db.ariellePayments ?? []).find((item) => item.id === id);
     if (!payment) throw new Error("Paiement introuvable.");
+    if (merchantId) assertPaymentBelongsToMerchant(db, payment, merchantId);
     if (payment.status === "cancelled") return payment;
     const now = new Date().toISOString();
     payment.status = "cancelled";
     payment.cancelledAt = now;
     payment.cancelledBy = actor;
     payment.updatedAt = now;
+    syncSupervisionPayment(db, payment);
     audit(db, actor, "payment.cancel", "Payment", payment.id, `Paiement de ${payment.amount} FCFA annulé.`);
     return payment;
   });

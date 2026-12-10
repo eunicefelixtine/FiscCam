@@ -179,7 +179,6 @@ export function BroadcastPanel({
                   className="field-input"
                 >
                   <option value="IGS">{getRegimeLabel(locale, "IGS")}</option>
-                  <option value="REEL_SIMPLIFIE">{getRegimeLabel(locale, "REEL_SIMPLIFIE")}</option>
                   <option value="REEL">{getRegimeLabel(locale, "REEL")}</option>
                 </select>
               </div>

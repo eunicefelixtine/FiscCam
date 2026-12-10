@@ -21,8 +21,12 @@ export const ruleSetInputSchema = z
     notesFr: z.string().trim().max(1000).default(""),
     notesEn: z.string().trim().max(1000).default(""),
     igsBrackets: z.array(bracketSchema).min(1).max(12),
-    reelSimplifieRate: z.number().min(0).max(1),
-    reelSimplifieMinimum: z.number().int().min(0).max(1_000_000_000),
+    igsCacRate: z.number().min(0).max(1),
+    igsCgaReductionRate: z.number().min(0).max(1),
+    igsProfessionalTurnoverThreshold: z.number().int().min(0).max(1_000_000_000),
+    reelIsRate: z.number().min(0).max(1),
+    reelCacRate: z.number().min(0).max(1),
+    reelAdvanceRate: z.number().min(0).max(1),
     tvaRate: z.number().min(0).max(1),
     penalties: z.object({
       monthlyRate: z.number().min(0).max(1),
@@ -30,8 +34,12 @@ export const ruleSetInputSchema = z
       graceDays: z.number().int().min(0).max(365),
     }),
     deadlines: z.object({
-      igsAnnual: z.object({ day: z.number().int().min(1).max(31), month: z.number().int().min(1).max(12) }),
-      simplifiedQuarterly: z.object({
+      igsDeclaration: z.object({ day: z.number().int().min(1).max(31), month: z.number().int().min(1).max(12) }),
+      igsQuarterly: z.object({
+        day: z.number().int().min(1).max(31),
+        month: z.number().int().min(1).max(12),
+      }),
+      dsfAnnual: z.object({
         day: z.number().int().min(1).max(31),
         month: z.number().int().min(1).max(12),
       }),
@@ -171,7 +179,7 @@ export const niuSchema = z
     message: "NIU invalide : format attendu M ou P suivi de 12 chiffres et 1 lettre (ex. P012345678901A).",
   });
 
-export const regimeSchema = z.enum(["IGS", "REEL_SIMPLIFIE", "REEL"]);
+export const regimeSchema = z.enum(["IGS", "REEL"]);
 
 export const otpRequestSchema = z.object({
   phone: cameroonPhoneSchema,
@@ -204,6 +212,8 @@ export const merchantProfileSchema = z.object({
   taxOffice: nonEmpty(120),
   regime: regimeSchema,
   estimatedAnnualTurnover: z.number().int().min(0).max(10_000_000_000),
+  cgaMember: z.boolean().default(false),
+  isProfessional: z.boolean().default(false),
 });
 
 export const establishmentSchema = z.object({
@@ -226,8 +236,6 @@ export const manualObligationSchema = z.object({
   establishmentId: nonEmpty(80),
   taxType: z.enum([
     "IGS",
-    "REEL_SIMPLIFIE_ACOMPTE",
-    "REEL_SIMPLIFIE_SOLDE",
     "REEL_MENSUEL",
     "DSF_ANNUELLE",
     "PATENTE",
@@ -280,7 +288,7 @@ export const broadcastSchema = z.object({
 export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
 export type OtpLoginVerifyInput = z.infer<typeof otpLoginVerifySchema>;
 export type OtpRegisterVerifyInput = z.infer<typeof otpRegisterVerifySchema>;
-export type MerchantProfileInput = z.infer<typeof merchantProfileSchema>;
+export type MerchantProfileInput = z.input<typeof merchantProfileSchema>;
 export type EstablishmentInput = z.infer<typeof establishmentSchema>;
 export type MembershipInviteInput = z.infer<typeof membershipInviteSchema>;
 export type ManualObligationInput = z.infer<typeof manualObligationSchema>;

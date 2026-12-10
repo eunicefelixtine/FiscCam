@@ -138,10 +138,16 @@ export async function resolveMerchantActionContext(
     );
   }
   assertPermission(sessionCtx.effectiveRole, requiredPermission);
+  if (!sessionCtx.merchant) {
+    throw new AccessDeniedError(
+      requiredPermission,
+      "Aucun espace commerçant n'est associé à votre compte.",
+    );
+  }
   return {
     actor: `${sessionCtx.user.fullName} (${sessionCtx.user.phone})`,
     userId: sessionCtx.user.id,
-    merchantId: sessionCtx.merchant?.id ?? "m1",
+    merchantId: sessionCtx.merchant.id,
     establishmentId: sessionCtx.session.activeEstablishmentId,
   };
 }

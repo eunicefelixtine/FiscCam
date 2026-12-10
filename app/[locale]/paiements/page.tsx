@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
+import { requirePageSession } from "@/lib/auth/session";
 import { listObligations, listPayments } from "@/lib/store/repository";
 import { recalculerObligation, obligationSummary } from "@/lib/domain/payments";
 import { formatMoney, formatDate } from "@/lib/domain/money";
@@ -17,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function PaymentsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ tax?: string; from?: string; to?: string; status?: string; q?: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  await requirePageSession(locale, `/${locale}/paiements`);
   const query = await searchParams;
   const obligations = await listObligations();
   const payments = await listPayments();

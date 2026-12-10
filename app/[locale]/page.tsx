@@ -162,7 +162,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </p>
           {active ? (
             <ul className="mt-2 space-y-1.5 text-sm text-ink-soft">
-              {(["IGS", "REEL_SIMPLIFIE"] as const).map((regime) => {
+              {(["IGS", "REEL"] as const).map((regime) => {
                 const deadline = nextDeadline(active, regime, new Date());
                 return (
                   <li key={regime} className="flex items-center justify-between gap-2">

@@ -5,11 +5,11 @@ import type { TaxRuleSet } from "@/lib/domain/types";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getRegimeLabel } from "@/lib/i18n/dictionaries";
-import { compareRegimes, estimateTax, pickRuleSetForYear, REGIME_LABELS } from "@/lib/domain/tax";
+import { estimateTax, pickRuleSetForYear, REGIME_LABELS } from "@/lib/domain/tax";
 import { formatMoney, formatPercent } from "@/lib/domain/money";
 import { Alert, Badge, Card, CardHeader, EmptyState } from "@/components/ui";
 
-const REGIMES = ["IGS", "REEL_SIMPLIFIE", "REEL"] as const;
+const REGIMES = ["IGS", "REEL"] as const;
 
 export function TaxSimulator({
   locale,
@@ -25,6 +25,8 @@ export function TaxSimulator({
   const [turnover, setTurnover] = useState("12000000");
   const [year, setYear] = useState(years[0] ?? new Date().getFullYear());
   const [regime, setRegime] = useState<(typeof REGIMES)[number]>("IGS");
+  const [cgaMember, setCgaMember] = useState(false);
+  const [isProfessional, setIsProfessional] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const rules = useMemo(() => pickRuleSetForYear(ruleSets, year), [ruleSets, year]);
@@ -33,20 +35,11 @@ export function TaxSimulator({
   const estimate = useMemo(() => {
     if (!rules || !Number.isFinite(numericTurnover) || numericTurnover < 0) return null;
     try {
-      return estimateTax(regime, numericTurnover, rules);
+      return estimateTax(regime, numericTurnover, rules, { cgaMember, isProfessional });
     } catch {
       return null;
     }
-  }, [rules, regime, numericTurnover]);
-
-  const comparison = useMemo(() => {
-    if (!rules || !Number.isFinite(numericTurnover) || numericTurnover <= 0) return null;
-    try {
-      return compareRegimes(numericTurnover, rules);
-    } catch {
-      return null;
-    }
-  }, [rules, numericTurnover]);
+  }, [rules, regime, numericTurnover, cgaMember, isProfessional]);
 
   const valid = numericTurnover > 0 && Boolean(rules);
   const show = submitted && valid;
@@ -121,6 +114,32 @@ export function TaxSimulator({
             </div>
           </div>
 
+          {regime === "IGS" ? (
+            <fieldset className="space-y-2 rounded-xl border border-line p-3">
+              <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted">
+                {dict.common.details}
+              </legend>
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={cgaMember}
+                  onChange={(event) => setCgaMember(event.target.checked)}
+                />
+                <span>{dict.simulateur.cgaMember}</span>
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={isProfessional}
+                  onChange={(event) => setIsProfessional(event.target.checked)}
+                />
+                <span>{dict.simulateur.professional}</span>
+              </label>
+            </fieldset>
+          ) : null}
+
           <button type="submit" className="btn-primary w-full">
             {dict.simulateur.estimate}
           </button>
@@ -158,7 +177,11 @@ export function TaxSimulator({
                 action={<Badge tone="warning">{dict.disclaimer.badge}</Badge>}
               />
               <div className="card-pad">
-                {estimate && estimate.estimable ? (
+                {estimate?.regimeRequired === "REEL" ? (
+                  <Alert tone="warning" title={dict.simulateur.thresholdTitle}>
+                    {dict.simulateur.thresholdWarning}
+                  </Alert>
+                ) : estimate && estimate.estimable ? (
                   <>
                     <p className="text-4xl font-semibold tracking-tight text-primary-dark">
                       {formatMoney(estimate.amount, locale)}
@@ -168,6 +191,14 @@ export function TaxSimulator({
                       {locale === "fr" ? estimate.methodFr : estimate.methodEn}
                     </p>
                     <dl className="mt-5 grid gap-3 border-t border-line pt-4 text-sm sm:grid-cols-2">
+                      {estimate.classNumber !== null ? (
+                        <div>
+                          <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
+                            {dict.simulateur.classLabel}
+                          </dt>
+                          <dd className="mt-0.5 font-medium">{estimate.classNumber}</dd>
+                        </div>
+                      ) : null}
                       {estimate.bracket ? (
                         <div>
                           <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -178,14 +209,34 @@ export function TaxSimulator({
                           </dd>
                         </div>
                       ) : null}
-                      {estimate.rate !== null ? (
+                      {estimate.principalAmount !== null ? (
                         <div>
                           <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
-                            {dict.adminRules.rate}
+                            {dict.simulateur.principal}
                           </dt>
-                          <dd className="mt-0.5 font-medium">{formatPercent(estimate.rate, locale)}</dd>
+                          <dd className="mt-0.5 font-medium">
+                            {formatMoney(estimate.principalAmount, locale)}
+                          </dd>
                         </div>
                       ) : null}
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
+                          {dict.simulateur.cgaDiscount}
+                        </dt>
+                        <dd className="mt-0.5 font-medium">
+                          {estimate.cgaApplied
+                            ? `− ${formatMoney(estimate.cgaDiscount, locale)}`
+                            : dict.simulateur.cgaNotApplied}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
+                          {dict.simulateur.cacAmount}
+                        </dt>
+                        <dd className="mt-0.5 font-medium">
+                          {formatMoney(estimate.cacAmount, locale)}
+                        </dd>
+                      </div>
                       <div>
                         <dt className="text-xs font-semibold uppercase tracking-wide text-muted">
                           {dict.simulateur.rulesVersion}
@@ -211,11 +262,6 @@ export function TaxSimulator({
                         <dd className="mt-0.5 font-medium">{estimate.source}</dd>
                       </div>
                     </dl>
-                    {estimate.minimumApplied ? (
-                      <p className="mt-3 text-xs font-medium text-info">
-                        {dict.simulateur.minimumApplied}
-                      </p>
-                    ) : null}
                   </>
                 ) : (
                   <Alert tone="info" title={dict.simulateur.notEstimable}>
@@ -224,70 +270,15 @@ export function TaxSimulator({
                 )}
 
                 <div className="mt-5">
-                  <Alert tone={estimate?.ruleStatus === "published" ? "info" : "warning"} title={dict.disclaimer.badge}>
+                  <Alert
+                    tone={estimate?.ruleStatus === "published" ? "info" : "warning"}
+                    title={dict.disclaimer.badge}
+                  >
                     {estimate?.ruleStatus === "published"
                       ? dict.disclaimer.text
                       : dict.disclaimer.provisional}
                   </Alert>
                 </div>
-              </div>
-            </Card>
-
-            <Card>
-              <CardHeader
-                title={dict.simulateur.compareTitle}
-                subtitle={dict.simulateur.compareSubtitle}
-              />
-              <div className="card-pad">
-                {comparison && comparison.estimates.length > 0 ? (
-                  <>
-                    <div className="overflow-x-auto">
-                      <table className="table-base">
-                        <thead>
-                          <tr>
-                            <th>{dict.simulateur.regime}</th>
-                            <th className="text-right">{dict.common.amount}</th>
-                            <th>{dict.simulateur.method}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {comparison.estimates.map((item) => (
-                            <tr key={item.regime}>
-                              <td className="font-medium text-ink">
-                                {getRegimeLabel(locale, item.regime)}
-                                {comparison.cheapest === item.regime ? (
-                                  <span className="ml-2 align-middle">
-                                    <Badge tone="success">{dict.simulateur.cheaper}</Badge>
-                                  </span>
-                                ) : null}
-                              </td>
-                              <td className="text-right font-semibold text-ink">
-                                {formatMoney(item.amount, locale)}
-                              </td>
-                              <td className="text-xs">
-                                {locale === "fr" ? item.methodFr : item.methodEn}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <p className="mt-4 text-sm text-muted">
-                      {comparison.difference === null || comparison.difference === 0 ? (
-                        dict.simulateur.noDifference
-                      ) : (
-                        <>
-                          {dict.simulateur.difference} :{" "}
-                          <span className="font-semibold text-ink">
-                            {formatMoney(comparison.difference, locale)}
-                          </span>
-                        </>
-                      )}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted">{dict.simulateur.notEstimable}</p>
-                )}
               </div>
             </Card>
           </>
@@ -297,7 +288,14 @@ export function TaxSimulator({
           <h2 className="text-sm font-semibold">{dict.simulateur.reference}</h2>
           <ul className="mt-2 space-y-1 text-xs text-muted">
             <li>{REGIME_LABELS.IGS[locale]}</li>
-            <li>{REGIME_LABELS.REEL_SIMPLIFIE[locale]}</li>
+            <li>{REGIME_LABELS.REEL[locale]}</li>
+            {rules ? (
+              <li>
+                {locale === "fr"
+                  ? `IGS art. C 40 (loi n° 2024/020) : CAC ${formatPercent(rules.igsCacRate, locale)}, réduction CGA ${formatPercent(rules.igsCgaReductionRate, locale)}.`
+                  : `IGS s. C 40 (Law 2024/020): CAC ${formatPercent(rules.igsCacRate, locale)}, CGA reduction ${formatPercent(rules.igsCgaReductionRate, locale)}.`}
+              </li>
+            ) : null}
             <li>{dict.disclaimer.text}</li>
           </ul>
         </Card>

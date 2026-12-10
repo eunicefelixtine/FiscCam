@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
+import { requirePageSession } from "@/lib/auth/session";
 import { listPayments } from "@/lib/store/repository";
 import { reconcileMobileMoney, type StatementEntry } from "@/lib/domain/arielle-reports";
 import { formatMoney, formatDate } from "@/lib/domain/money";
@@ -16,6 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ReconciliationPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  await requirePageSession(locale, `/${locale}/rapprochement`);
   const payments = await listPayments();
   const entries: StatementEntry[] = [
     { id: "st-1", date: "2026-11-18", amount: 60_000, reference: "VIR-20261020-0042", status: "matched" },

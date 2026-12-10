@@ -142,7 +142,7 @@ describe("profil, historisation et multi-établissements (BF-02 à BF-05)", () =
         activity: "Import-export tissus",
         city: "Douala",
         taxOffice: "CDI Douala 1",
-        regime: "REEL_SIMPLIFIE",
+        regime: "REEL",
         estimatedAnnualTurnover: 15_000_000,
       },
       "u1",
@@ -150,10 +150,10 @@ describe("profil, historisation et multi-établissements (BF-02 à BF-05)", () =
     expect(res.changedCount).toBeGreaterThanOrEqual(3);
 
     const bundle = await repo.getMerchantBundle("m1");
-    expect(bundle?.merchant.regime).toBe("REEL_SIMPLIFIE");
+    expect(bundle?.merchant.regime).toBe("REEL");
     expect(bundle?.history[0].changedFields.regime).toEqual({
       before: "IGS",
-      after: "REEL_SIMPLIFIE",
+      after: "REEL",
     });
   });
 
