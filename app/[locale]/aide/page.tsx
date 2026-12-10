@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { GUIDES, KNOWLEDGE_BASE } from "@/lib/data/knowledge";
 import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 import { Illustration } from "@/components/illustrations";
+import { Icon } from "@/components/ui/icon";
 
 export async function generateMetadata({
   params,
@@ -105,8 +106,9 @@ export default async function HelpPage({
               <p className="mt-1 text-sm text-muted">
                 {locale === "fr" ? guide.summaryFr : guide.summaryEn}
               </p>
-              <p className="mt-3 text-xs font-semibold text-primary">
-                {dict.aide.readGuide} · {guide.steps.length} {dict.aide.steps.toLowerCase()} →
+              <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                {dict.aide.readGuide} · {guide.steps.length} {dict.aide.steps.toLowerCase()}
+                <Icon name="arrow-right" className="size-3.5" />
               </p>
             </Link>
           ))}

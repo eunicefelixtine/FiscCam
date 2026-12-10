@@ -18,6 +18,7 @@ import {
   Stat,
 } from "@/components/ui";
 import { STATUS_TONE } from "@/components/obligations/obligations-panel";
+import { Icon } from "@/components/ui/icon";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +76,8 @@ export default async function ObligationDetailPage({
         subtitle={`${obligation.periodLabel} · ${getRegimeLabel(locale, obligation.regime)}${establishment ? ` · ${establishment.name}` : ""}`}
         action={
           <Link href={`/${locale}/obligations`} className="btn-secondary">
-            ← {dict.common.back}
+            <Icon name="arrow-left" className="size-4" />
+            {dict.common.back}
           </Link>
         }
       />

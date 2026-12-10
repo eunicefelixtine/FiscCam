@@ -7,6 +7,7 @@ import { getSupervisionMetrics } from "@/lib/store/repository";
 import { formatMoney } from "@/lib/domain/money";
 import { AccessDenied, Alert, Card, CardHeader, PageHeader, Stat } from "@/components/ui";
 import { Illustration } from "@/components/illustrations";
+import { Icon } from "@/components/ui/icon";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +60,8 @@ export default async function SupervisionPage({
         subtitle={dict.adminStats.subtitle}
         action={
           <a href="/api/admin/supervision/export" className="btn-secondary" download>
-            ↓ {dict.adminStats.exportCsv}
+            <Icon name="download" className="size-4" />
+            {dict.adminStats.exportCsv}
           </a>
         }
       />

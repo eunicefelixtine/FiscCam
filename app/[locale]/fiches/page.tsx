@@ -5,6 +5,7 @@ import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { TAX_SHEETS } from "@/lib/data/tax-sheets";
 import { Alert, Badge, Card, PageHeader } from "@/components/ui";
+import { Icon } from "@/components/ui/icon";
 import { formatDate } from "@/lib/domain/money";
 import { Illustration } from "@/components/illustrations";
 
@@ -61,8 +62,9 @@ export default async function TaxSheetsPage({
                 {locale === "fr" ? sheet.summaryFr : sheet.summaryEn}
               </p>
             </div>
-            <span className="text-sm font-semibold text-primary">
-              {dict.home.open} →
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+              {dict.home.open}
+              <Icon name="arrow-right" className="size-4" />
             </span>
           </Link>
         ))}

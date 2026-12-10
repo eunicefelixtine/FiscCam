@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { checkAdminPageAccess } from "@/lib/auth/session";
 import { getRuleSet, listRuleSets } from "@/lib/store/repository";
-import { AccessDenied, PageHeader } from "@/components/ui";
+import { AccessDenied, BackLink, PageHeader } from "@/components/ui";
 import { RuleEditor } from "@/components/admin/rule-editor";
 
 export const dynamic = "force-dynamic";
@@ -53,9 +52,7 @@ export default async function NewRuleVersionPage({
 
   return (
     <>
-      <Link href={`/${locale}/admin/regles`} className="link text-sm">
-        ← {dict.adminRules.list}
-      </Link>
+      <BackLink href={`/${locale}/admin/regles`}>{dict.adminRules.list}</BackLink>
       <PageHeader
         eyebrow={dict.nav.admin}
         title={dict.adminRules.newVersion}

@@ -4,42 +4,31 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  demoSwitchAction,
   logoutAction,
   requestLoginOtpAction,
   verifyLoginOtpAction,
 } from "@/app/actions/auth";
-import { Alert, Badge, Card, CardHeader } from "@/components/ui";
+import { Alert, Card } from "@/components/ui";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Role } from "@/lib/domain/types";
 import { getRoleLabel } from "@/lib/domain/accounts";
-
-interface DemoAccountItem {
-  id: string;
-  fullName: string;
-  phone: string;
-  role: Role;
-  city: string;
-}
 
 export function OtpLoginForm({
   locale,
   dict,
   nextPath = null,
   currentSession,
-  demoAccounts,
 }: {
   locale: Locale;
   dict: Dictionary;
   nextPath?: string | null;
   currentSession: { fullName: string; phone: string; role: Role } | null;
-  demoAccounts: DemoAccountItem[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<"phone" | "code">("phone");
-  const [phone, setPhone] = useState("+237 670 00 00 01");
+  const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [sandboxCode, setSandboxCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +56,6 @@ export function OtpLoginForm({
       }
       setPhone(res.data.phone);
       setSandboxCode(res.data.sandboxCode ?? null);
-      if (res.data.sandboxCode) setCode(res.data.sandboxCode);
       setStep("code");
     });
   }
@@ -92,28 +80,28 @@ export function OtpLoginForm({
     });
   }
 
-  function handleDemoLogin(userId: string) {
-    setError(null);
-    startTransition(async () => {
-      const res = await demoSwitchAction(userId);
-      if (!res.ok) {
-        setError(res.message);
-        return;
-      }
-      router.push(resolveDestination(res.data.role));
-      router.refresh();
-    });
-  }
-
   const registerHref = nextPath
     ? `/${locale}/inscription?next=${encodeURIComponent(nextPath)}`
     : `/${locale}/inscription`;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+    <div className="mx-auto max-w-xl">
       <Card>
-        <CardHeader title={dict.auth.title} subtitle={dict.auth.subtitle} />
         <div className="card-pad space-y-5">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <span className="text-xs font-medium text-muted">
+              {locale === "fr"
+                ? `Étape ${step === "phone" ? "1" : "2"} sur 2`
+                : `Step ${step === "phone" ? "1" : "2"} of 2`}
+            </span>
+            <span className="flex gap-1" aria-hidden>
+              <span className="h-1 w-8 rounded-full bg-primary" />
+              <span
+                className={`h-1 w-8 rounded-full ${step === "code" ? "bg-primary" : "bg-line"}`}
+              />
+            </span>
+          </div>
+
           {currentSession ? (
             <Alert tone="success" title={dict.auth.connectedAs}>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -151,14 +139,15 @@ export function OtpLoginForm({
                   id="otp-phone"
                   type="tel"
                   required
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+237 670 00 00 01"
+                  placeholder="+237 6XX XX XX XX"
                   className="field-input"
                 />
                 <p className="field-hint">{dict.auth.phoneHint}</p>
               </div>
-              <button type="submit" disabled={pending} className="btn-primary w-full sm:w-auto">
+              <button type="submit" disabled={pending} className="btn-primary w-full">
                 {pending ? dict.auth.sending : dict.auth.sendCode}
               </button>
             </form>
@@ -180,6 +169,7 @@ export function OtpLoginForm({
                   id="otp-code"
                   type="text"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   pattern="\d{6}"
                   maxLength={6}
                   required
@@ -215,38 +205,6 @@ export function OtpLoginForm({
               {dict.auth.signUp}
             </Link>
           </div>
-        </div>
-      </Card>
-
-      <Card>
-        <CardHeader title={dict.auth.demoTitle} subtitle={dict.auth.demoSubtitle} />
-        <div className="card-pad space-y-3">
-          {demoAccounts.map((acc) => (
-            <div
-              key={acc.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas/50 px-4 py-3"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-semibold text-ink">{acc.fullName}</p>
-                  <Badge tone={acc.role === "ADMIN" ? "danger" : acc.role === "OWNER" ? "success" : "info"}>
-                    {getRoleLabel(locale, acc.role)}
-                  </Badge>
-                </div>
-                <p className="mt-0.5 text-xs text-muted">
-                  {acc.phone} · {acc.city}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => handleDemoLogin(acc.id)}
-                className="btn-secondary px-3 py-1.5 text-xs"
-              >
-                {dict.auth.signIn}
-              </button>
-            </div>
-          ))}
         </div>
       </Card>
     </div>

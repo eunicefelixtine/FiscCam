@@ -9,5 +9,6 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.ts"],
     reporters: ["default"],
+    env: { FISCAM_SEED_DEMO: "1" },
   },
 });

@@ -7,6 +7,7 @@ import { logoutAction } from "@/app/actions/auth";
 import type { Locale } from "@/lib/i18n/config";
 import type { Role } from "@/lib/domain/types";
 import { getRoleLabel } from "@/lib/domain/accounts";
+import { Icon } from "@/components/ui/icon";
 
 export interface SessionSummary {
   userId: string;
@@ -14,6 +15,15 @@ export interface SessionSummary {
   phone: string;
   role: Role;
   merchantName?: string;
+}
+
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
 }
 
 export function SessionBadge({
@@ -34,16 +44,17 @@ export function SessionBadge({
 
   if (!session) {
     return (
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         <Link
           href={`/${locale}/connexion`}
-          className="btn-secondary px-3 py-1.5 text-xs"
+          className="btn-secondary btn-sm gap-1.5 sm:gap-2"
         >
+          <Icon name="user" className="hidden size-4 sm:block" />
           {labels.signIn}
         </Link>
         <Link
           href={`/${locale}/inscription`}
-          className="btn-primary hidden px-3 py-1.5 text-xs sm:inline-flex"
+          className="btn-primary btn-sm hidden sm:inline-flex"
         >
           {labels.signUp}
         </Link>
@@ -52,17 +63,21 @@ export function SessionBadge({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       <Link
         href={session.role === "ADMIN" ? `/${locale}/admin/comptes` : `/${locale}/profil`}
-        className="hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs sm:inline-flex"
+        className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 transition-colors hover:border-primary/35 hover:bg-primary-soft/40"
       >
-        <span className="size-2 rounded-full bg-primary" aria-hidden />
-        <span className="max-w-[130px] truncate font-semibold text-ink">
-          {session.fullName}
+        <span className="grid size-7 place-items-center rounded-full bg-primary text-[11px] font-bold text-white">
+          {initials(session.fullName) || "F"}
         </span>
-        <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary-dark">
-          {getRoleLabel(locale, session.role)}
+        <span className="hidden max-w-[130px] flex-col leading-tight sm:flex">
+          <span className="truncate text-[12px] font-semibold text-ink">
+            {session.fullName}
+          </span>
+          <span className="text-[10.5px] text-muted">
+            {getRoleLabel(locale, session.role)}
+          </span>
         </span>
       </Link>
       <button
@@ -74,9 +89,11 @@ export function SessionBadge({
             router.refresh();
           });
         }}
-        className="btn-ghost px-2.5 py-1.5 text-xs text-danger hover:bg-danger-soft"
+        className="icon-btn hover:bg-danger-soft hover:text-danger"
+        title={labels.logout}
+        aria-label={labels.logout}
       >
-        {labels.logout}
+        <Icon name="logout" className="size-[18px]" />
       </button>
     </div>
   );

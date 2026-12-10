@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { requirePageSession } from "@/lib/auth/session";
 import { getInvoice } from "@/lib/store/repository";
 import { amountInWords, formatDate, formatMoney, formatPercent } from "@/lib/domain/money";
-import { Badge, Card } from "@/components/ui";
+import { BackLink, Badge, Card } from "@/components/ui";
 import { PrintButton } from "@/components/factures/print-button";
 
 export const dynamic = "force-dynamic";
@@ -28,17 +27,16 @@ export default async function InvoiceDetailPage({
 }) {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
-  await requirePageSession(locale, `/${locale}/factures/${id}`);
+  const session = await requirePageSession(locale, `/${locale}/factures/${id}`);
   const dict = getDictionary(locale);
   const invoice = await getInvoice(id);
   if (!invoice) notFound();
+  const merchant = session.merchant;
 
   return (
     <div className="space-y-4">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <Link href={`/${locale}/factures`} className="link text-sm">
-          ← {dict.factures.list}
-        </Link>
+        <BackLink href={`/${locale}/factures`} className="">{dict.factures.list}</BackLink>
         <div className="flex items-center gap-2">
           <Badge tone="info">{dict.factures.detailTitle}</Badge>
           <PrintButton label={dict.common.print} />
@@ -57,8 +55,13 @@ export default async function InvoiceDetailPage({
           </div>
           <div className="text-right text-xs text-muted">
             <p className="font-semibold text-ink">{dict.factures.seller}</p>
-            <p>{dict.factures.sellerName}</p>
-            <p>{dict.factures.sellerId}</p>
+            <p>{merchant?.name ?? session.user.fullName}</p>
+            {merchant ? (
+              <>
+                <p>NIU : {merchant.niu}</p>
+                <p>{merchant.city}</p>
+              </>
+            ) : null}
           </div>
         </header>
 

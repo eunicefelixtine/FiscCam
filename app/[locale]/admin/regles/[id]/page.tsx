@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { checkAdminPageAccess } from "@/lib/auth/session";
 import { getRuleSet } from "@/lib/store/repository";
 import { formatDate } from "@/lib/domain/money";
-import { AccessDenied, Badge, PageHeader } from "@/components/ui";
+import { AccessDenied, BackLink, Badge, PageHeader } from "@/components/ui";
 import { RuleEditor } from "@/components/admin/rule-editor";
 import { RuleActions } from "@/components/admin/rule-actions";
 
@@ -50,9 +49,7 @@ export default async function RuleEditorPage({
 
   return (
     <>
-      <Link href={`/${locale}/admin/regles`} className="link text-sm">
-        ← {dict.adminRules.list}
-      </Link>
+      <BackLink href={`/${locale}/admin/regles`}>{dict.adminRules.list}</BackLink>
       <PageHeader
         eyebrow={`${dict.adminRules.year} ${rule.year} · v${rule.version}`}
         title={dict.adminRules.editor}

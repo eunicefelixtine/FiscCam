@@ -110,7 +110,7 @@ export default async function DeclarationPage({
           <Card>
             <CardHeader
               title={dict.declaration.summary}
-              subtitle={`${from} → ${to}`}
+              subtitle={`${from} – ${to}`}
               action={<Badge tone="warning">{dict.disclaimer.badge}</Badge>}
             />
             <div className="card-pad">

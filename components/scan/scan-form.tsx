@@ -8,6 +8,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { parseInvoiceText, SAMPLE_INVOICE_TEXT, type InvoiceScanResult } from "@/lib/domain/ocr";
 import { createExpenseAction } from "@/app/actions/operations";
 import { Alert, Badge, Card, CardHeader } from "@/components/ui";
+import { Icon } from "@/components/ui/icon";
 import { formatMoney } from "@/lib/domain/money";
 
 export function ScanForm({ locale, dict }: { locale: Locale; dict: Dictionary }) {
@@ -228,8 +229,9 @@ export function ScanForm({ locale, dict }: { locale: Locale; dict: Dictionary })
 
             {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
             {savedId ? (
-              <Link href={`/${locale}/operations`} className="link block text-sm">
-                {dict.scan.goToExpense} →
+              <Link href={`/${locale}/operations`} className="link inline-flex items-center gap-1.5 text-sm">
+                {dict.scan.goToExpense}
+                <Icon name="arrow-right" className="size-3.5" />
               </Link>
             ) : null}
           </form>

@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getTaxSheet } from "@/lib/data/tax-sheets";
 import { GUIDES } from "@/lib/data/knowledge";
 import { Alert, Badge, Card, CardHeader, PageHeader } from "@/components/ui";
+import { Icon } from "@/components/ui/icon";
 import { formatDate } from "@/lib/domain/money";
 
 export async function generateMetadata({
@@ -53,7 +54,8 @@ export default async function TaxSheetDetailPage({
               </Link>
             ) : null}
             <Link href={`/${locale}/fiches`} className="btn-secondary">
-              ← {dict.taxSheets.backToList}
+              <Icon name="arrow-left" className="size-4" />
+              {dict.taxSheets.backToList}
             </Link>
           </div>
         }

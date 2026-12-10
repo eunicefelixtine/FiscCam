@@ -50,7 +50,43 @@ export interface FiscalDatabase {
   seededAt: string;
 }
 
-/** Données de démonstration, marquées comme telles dans l'interface. */
+/** Base initiale neutre : règles officielles uniquement, aucun compte ni donnée fictive. */
+export function createEmptyDatabase(): FiscalDatabase {
+  return {
+    ruleSets: seedRuleSets(),
+    sales: [],
+    expenses: [],
+    invoices: [],
+    auditLogs: [],
+    users: [],
+    reminders: [],
+    payments: [],
+    accounts: [],
+    otpChallenges: [],
+    sessions: [],
+    merchants: [],
+    establishments: [],
+    memberships: [],
+    profileHistory: [],
+    obligations: [],
+    reminderLogs: [],
+    broadcasts: [],
+    notifications: [],
+    arielleObligations: [],
+    ariellePayments: [],
+    documents: [],
+    seededAt: new Date().toISOString(),
+  };
+}
+
+/** Base de démonstration, utilisée uniquement pour les tests ou sur demande explicite. */
+export function createInitialDatabase(): FiscalDatabase {
+  return process.env.FISCAM_SEED_DEMO === "1"
+    ? createSeedDatabase()
+    : createEmptyDatabase();
+}
+
+/** Jeu de démonstration complet, réservé aux tests et aux environnements de prévisualisation. */
 export function createSeedDatabase(): FiscalDatabase {
   const now = new Date("2026-12-06T10:00:00.000Z");
 

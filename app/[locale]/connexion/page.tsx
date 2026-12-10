@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getCurrentSession, sanitizeNextPath } from "@/lib/auth/session";
-import { listAccounts } from "@/lib/store/repository";
 import { PageHeader } from "@/components/ui";
 import { Illustration } from "@/components/illustrations";
 import { OtpLoginForm } from "@/components/auth/otp-login-form";
@@ -33,21 +32,7 @@ export default async function ConnexionPage({
   const query = await searchParams;
   const nextPath = sanitizeNextPath(locale, query.next);
 
-  const [sessionCtx, accounts] = await Promise.all([
-    getCurrentSession(),
-    listAccounts(),
-  ]);
-
-  const demoIds = new Set(["u1", "u2", "u3", "u99"]);
-  const demoAccounts = accounts
-    .filter((acc) => demoIds.has(acc.id))
-    .map((acc) => ({
-      id: acc.id,
-      fullName: acc.fullName,
-      phone: acc.phone,
-      role: acc.role,
-      city: acc.city,
-    }));
+  const sessionCtx = await getCurrentSession();
 
   return (
     <>
@@ -72,7 +57,6 @@ export default async function ConnexionPage({
               }
             : null
         }
-        demoAccounts={demoAccounts}
       />
     </>
   );

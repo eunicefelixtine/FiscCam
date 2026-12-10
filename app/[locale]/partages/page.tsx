@@ -17,8 +17,8 @@ export default async function SharingPage({ params }: { params: Promise<{ locale
   const fr = locale === "fr";
   return (
     <>
-      <PageHeader eyebrow="BF-37" title={fr ? "Partage sécurisé" : "Secure sharing"} subtitle={fr ? "Liens temporaires pour un comptable ou un agent des impôts." : "Temporary links for an accountant or tax agent."} />
-      <Disclaimer title={fr ? "Lien limité dans le temps" : "Time-limited link"}>{fr ? "Chaque lien doit être signé, expiré automatiquement et révoqué. Cette démonstration locale prépare le flux sans exposer de données réelles." : "Each link must be signed, automatically expired and revocable. This local demo prepares the flow without exposing real data."}</Disclaimer>
+      <PageHeader eyebrow={fr ? "Partage" : "Sharing"} title={fr ? "Partage sécurisé" : "Secure sharing"} subtitle={fr ? "Liens temporaires pour un comptable ou un agent des impôts." : "Temporary links for an accountant or tax agent."} />
+      <Disclaimer title={fr ? "Lien limité dans le temps" : "Time-limited link"}>{fr ? "Chaque lien doit être signé, expiré automatiquement et révocable. Cette version prépare le flux de partage sécurisé ; aucun lien réel n'est encore émis." : "Each link must be signed, automatically expired and revocable. This version prepares the secure sharing flow; no real link is issued yet."}</Disclaimer>
       <Card className="mt-6"><CardHeader title={fr ? "Créer un accès" : "Create access"} /><ShareLinkPanel fr={fr} /></Card>
     </>
   );

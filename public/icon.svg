@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="FiscCam">
-  <rect width="192" height="192" rx="40" fill="#0b7a4b"/>
+  <rect width="192" height="192" rx="40" fill="#0f6b45"/>
   <path d="M52 62h60a18 18 0 0 1 0 36H76" stroke="#ffffff" stroke-width="14" stroke-linecap="round" fill="none"/>
-  <path d="M52 62v72" stroke="#f2c200" stroke-width="14" stroke-linecap="round"/>
+  <path d="M52 62v72" stroke="#c79a2e" stroke-width="14" stroke-linecap="round"/>
   <path d="M104 112l16 22 16-22" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>

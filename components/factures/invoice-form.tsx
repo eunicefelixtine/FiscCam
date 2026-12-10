@@ -8,6 +8,7 @@ import { computeInvoiceTotals } from "@/lib/domain/operations";
 import { formatMoney, formatPercent } from "@/lib/domain/money";
 import { createInvoiceAction } from "@/app/actions/operations";
 import { Alert, Card, CardHeader } from "@/components/ui";
+import { Icon } from "@/components/ui/icon";
 
 interface DraftLine {
   key: string;
@@ -201,7 +202,7 @@ export function InvoiceForm({
                       disabled={lines.length === 1}
                       onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}
                     >
-                      ✕
+                      <Icon name="close" className="size-4" />
                     </button>
                   </div>
                   <p className="mt-2 text-right text-xs text-muted">

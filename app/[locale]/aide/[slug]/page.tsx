@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { GUIDES } from "@/lib/data/knowledge";
-import { Alert, Card, CardHeader, PageHeader } from "@/components/ui";
+import { Alert, BackLink, Card, CardHeader, PageHeader } from "@/components/ui";
 
 export function generateStaticParams() {
   return GUIDES.flatMap((guide) => [
@@ -37,9 +36,7 @@ export default async function GuidePage({
 
   return (
     <>
-      <Link href={`/${locale}/aide`} className="link text-sm">
-        ← {dict.aide.backToHelp}
-      </Link>
+      <BackLink href={`/${locale}/aide`}>{dict.aide.backToHelp}</BackLink>
       <PageHeader
         eyebrow={dict.aide.guides}
         title={locale === "fr" ? guide.titleFr : guide.titleEn}

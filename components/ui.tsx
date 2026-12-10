@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 export function Card({
   children,
@@ -15,18 +16,29 @@ export function CardHeader({
   title,
   subtitle,
   action,
+  icon,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   action?: ReactNode;
+  icon?: IconName;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
-      <div>
-        <h2 className="text-base font-semibold text-ink">{title}</h2>
-        {subtitle ? <p className="mt-0.5 text-sm text-muted">{subtitle}</p> : null}
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        {icon ? (
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
+            <Icon name={icon} className="size-[18px]" />
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+          {subtitle ? (
+            <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{subtitle}</p>
+          ) : null}
+        </div>
       </div>
-      {action}
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }
@@ -43,41 +55,79 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
       <div className="max-w-3xl">
         {eyebrow ? (
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+          <p className="eyebrow mb-2 flex items-center gap-2">
+            <span className="h-px w-6 bg-accent" aria-hidden />
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{title}</h1>
-        {subtitle ? <p className="mt-2 text-sm leading-relaxed text-muted">{subtitle}</p> : null}
+        <h1 className="text-[1.6rem] font-semibold leading-tight text-ink sm:text-[1.85rem]">
+          {title}
+        </h1>
+        {subtitle ? (
+          <p className="mt-2 text-sm leading-relaxed text-muted">{subtitle}</p>
+        ) : null}
       </div>
-      {action}
+      {action ? <div className="shrink-0">{action}</div> : null}
     </header>
   );
 }
 
 const badgeTones = {
-  neutral: "bg-canvas text-ink-soft",
+  neutral: "bg-canvas-deep text-ink-soft",
   success: "bg-primary-soft text-primary-dark",
-  warning: "bg-accent-soft text-[#7a5b00]",
+  warning: "bg-accent-soft text-accent-ink",
   danger: "bg-danger-soft text-danger",
   info: "bg-info-soft text-info",
 } as const;
 
 export type BadgeTone = keyof typeof badgeTones;
 
-export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: BadgeTone }) {
-  return <span className={`badge ${badgeTones[tone]}`}>{children}</span>;
+export function Badge({
+  children,
+  tone = "neutral",
+}: {
+  children: ReactNode;
+  tone?: BadgeTone;
+}) {
+  return (
+    <span className={`badge ${badgeTones[tone]}`}>
+      <span
+        className={`size-1.5 rounded-full ${
+          tone === "success"
+            ? "bg-primary"
+            : tone === "warning"
+              ? "bg-accent"
+              : tone === "danger"
+                ? "bg-danger"
+                : tone === "info"
+                  ? "bg-info"
+                  : "bg-muted/60"
+        }`}
+        aria-hidden
+      />
+      {children}
+    </span>
+  );
 }
 
-const alertTones = {
-  info: "border-info/25 bg-info-soft text-info",
-  warning: "border-accent/40 bg-accent-soft text-[#6b4f00]",
-  danger: "border-danger/25 bg-danger-soft text-danger",
-  success: "border-primary/25 bg-primary-soft text-primary-dark",
-  neutral: "border-line bg-canvas text-ink-soft",
+const alertStyles = {
+  info: { box: "border-info/20 bg-info-soft/70 text-info", icon: "info" as IconName },
+  warning: {
+    box: "border-accent/35 bg-accent-soft/80 text-accent-ink",
+    icon: "alert-triangle" as IconName,
+  },
+  danger: {
+    box: "border-danger/20 bg-danger-soft/80 text-danger",
+    icon: "alert-triangle" as IconName,
+  },
+  success: {
+    box: "border-primary/20 bg-primary-soft/80 text-primary-dark",
+    icon: "check-circle" as IconName,
+  },
+  neutral: { box: "border-line bg-canvas text-ink-soft", icon: "info" as IconName },
 } as const;
 
 export function Alert({
@@ -85,14 +135,25 @@ export function Alert({
   title,
   children,
 }: {
-  tone?: keyof typeof alertTones;
+  tone?: keyof typeof alertStyles;
   title?: ReactNode;
   children?: ReactNode;
 }) {
+  const style = alertStyles[tone];
   return (
-    <div className={`rounded-xl border px-4 py-3 text-sm ${alertTones[tone]}`} role="note">
-      {title ? <p className="font-semibold">{title}</p> : null}
-      {children ? <div className={title ? "mt-1" : ""}>{children}</div> : null}
+    <div
+      className={`flex gap-3 rounded-xl border px-4 py-3.5 text-sm ${style.box}`}
+      role="note"
+    >
+      <Icon name={style.icon} className="mt-0.5 size-[18px] shrink-0" />
+      <div className="min-w-0">
+        {title ? <p className="font-semibold">{title}</p> : null}
+        {children ? (
+          <div className={title ? "mt-1 leading-relaxed" : "leading-relaxed"}>
+            {children}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -101,19 +162,26 @@ export function EmptyState({
   title,
   description,
   action,
+  icon = "search",
 }: {
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
+  icon?: IconName;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
-      <div className="mb-1 grid size-11 place-items-center rounded-full bg-canvas text-lg" aria-hidden>
-        ⌕
+    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+      <div
+        className="mb-4 grid size-12 place-items-center rounded-xl border border-line bg-canvas text-muted"
+        aria-hidden
+      >
+        <Icon name={icon} className="size-6" />
       </div>
       <p className="font-semibold text-ink">{title}</p>
-      {description ? <p className="max-w-md text-sm text-muted">{description}</p> : null}
-      {action}
+      {description ? (
+        <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted">{description}</p>
+      ) : null}
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }
@@ -123,19 +191,49 @@ export function Stat({
   value,
   hint,
   tone = "neutral",
+  icon,
 }: {
   label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
   tone?: BadgeTone;
+  icon?: IconName;
 }) {
   return (
     <div className="card card-pad">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
-      <p className={`mt-2 text-2xl font-semibold ${tone === "danger" ? "text-danger" : "text-ink"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-muted">
+          {label}
+        </p>
+        {icon ? (
+          <span
+            className={`grid size-8 shrink-0 place-items-center rounded-lg ${
+              tone === "danger"
+                ? "bg-danger-soft text-danger"
+                : tone === "warning"
+                  ? "bg-accent-soft text-accent-ink"
+                  : tone === "info"
+                    ? "bg-info-soft text-info"
+                    : "bg-primary-soft text-primary"
+            }`}
+            aria-hidden
+          >
+            <Icon name={icon} className="size-4" />
+          </span>
+        ) : null}
+      </div>
+      <p
+        className={`mt-3 text-[1.4rem] font-semibold leading-none tracking-tight ${
+          tone === "danger"
+            ? "text-danger"
+            : tone === "warning"
+              ? "text-accent-ink"
+              : "text-ink"
+        }`}
+      >
         {value}
       </p>
-      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+      {hint ? <p className="mt-2 text-xs leading-relaxed text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -148,10 +246,34 @@ export function Disclaimer({ title, children }: { title: ReactNode; children: Re
   );
 }
 
+export function BackLink({
+  href,
+  children,
+  className = "mb-4",
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-primary ${className}`}
+    >
+      <Icon name="arrow-left" className="size-4" />
+      {children}
+    </Link>
+  );
+}
+
 export function SectionLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link className="link text-sm" href={href}>
-      {children} →
+    <Link
+      className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-primary-dark"
+      href={href}
+    >
+      {children}
+      <Icon name="chevron-right" className="size-4" />
     </Link>
   );
 }
@@ -170,13 +292,13 @@ export function AccessDenied({
   return (
     <Card className="card-pad mx-auto max-w-xl text-center">
       <div
-        className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-danger-soft text-lg font-bold text-danger"
+        className="mx-auto mb-4 grid size-12 place-items-center rounded-xl border border-danger/15 bg-danger-soft text-danger"
         aria-hidden
       >
-        !
+        <Icon name="lock" className="size-6" />
       </div>
       <h1 className="text-xl font-semibold text-ink">{title}</h1>
-      <p className="mt-2 text-sm text-muted">{description}</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
       <div className="mt-5 flex justify-center">
         <Link href={ctaHref} className="btn-primary">
           {ctaLabel}

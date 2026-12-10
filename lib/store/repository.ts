@@ -45,7 +45,7 @@ import {
   verifyOtpHash,
 } from "@/lib/auth/crypto";
 import { dispatchNotification, isSmsSandboxMode } from "@/lib/notifications/providers";
-import { createSeedDatabase, type FiscalDatabase } from "@/lib/data/demo";
+import { createInitialDatabase, type FiscalDatabase } from "@/lib/data/demo";
 import type {
   BroadcastInput,
   EstablishmentInput,
@@ -82,7 +82,7 @@ async function ensureFile(): Promise<void> {
   try {
     await fs.access(DATA_FILE);
   } catch {
-    await fs.writeFile(DATA_FILE, JSON.stringify(createSeedDatabase(), null, 2), "utf8");
+    await fs.writeFile(DATA_FILE, JSON.stringify(createInitialDatabase(), null, 2), "utf8");
   }
 }
 
@@ -90,7 +90,7 @@ async function read(): Promise<FiscalDatabase> {
   await ensureFile();
   const raw = await fs.readFile(DATA_FILE, "utf8");
   const parsed = JSON.parse(raw) as Partial<FiscalDatabase>;
-  const fallback = createSeedDatabase();
+  const fallback = createInitialDatabase();
   // Tolérance pour les bases créées avant l'ajout du lot FOKAM Wilfried.
   parsed.ruleSets ??= fallback.ruleSets;
   parsed.sales ??= fallback.sales;

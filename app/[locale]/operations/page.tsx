@@ -110,7 +110,7 @@ export default async function OperationsPage({
           <Card>
             <CardHeader
               title={dict.operations.totals}
-              subtitle={`${from} → ${to}`}
+              subtitle={`${from} – ${to}`}
             />
             <dl className="card-pad space-y-3 text-sm">
               <div className="flex items-center justify-between gap-3">
@@ -245,7 +245,7 @@ export default async function OperationsPage({
         <Stat
           label={dict.operations.sales}
           value={formatMoney(totals.sales, locale)}
-          hint={`${from} → ${to}`}
+          hint={`${from} – ${to}`}
         />
         <Stat
           label={dict.operations.deductibleTotal}

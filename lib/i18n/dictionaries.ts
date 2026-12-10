@@ -42,7 +42,6 @@ const fr = {
     offline: "Hors ligne",
     online: "En ligne",
     language: "Langue",
-    demoData: "Données de démonstration",
     seeAll: "Tout voir",
     saved: "Enregistré.",
     requiredFields: "Remplissez les champs obligatoires.",
@@ -94,7 +93,8 @@ const fr = {
   },
   home: {
     browserTitle: "Accueil",
-    eyebrow: "Pour les commerçants au Cameroun",
+    eyebrow: "Votre fiscalité, plus simple au quotidien",
+    audience: "Pensé pour les commerçants camerounais",
     title: "Gérez vos obligations, calculez et justifiez votre activité",
     subtitle:
       "Connectez-vous par OTP, suivez vos échéances et rappels, estimez votre impôt selon votre régime, saisissez vos opérations et consultez les fiches fiscales.",
@@ -107,7 +107,7 @@ const fr = {
     status: "Statut",
     noRules: "Aucun jeu de règles n'est encore configuré. Un administrateur doit le créer.",
     modulesTitle: "Vos outils",
-    modulesSubtitle: "Accédez rapidement aux outils dont vous avez besoin.",
+    modulesSubtitle: "Les outils essentiels pour suivre et justifier votre activité.",
     nextDeadlinesTitle: "Prochaines échéances",
     parametersTitle: "Paramètres de calcul",
     cardObligationsTitle: "Obligations & calendrier",
@@ -125,6 +125,148 @@ const fr = {
     cardAdminTitle: "Back-office",
     cardAdminText: "Règles versionnées, gestion des comptes, diffusions SMS et supervision.",
     open: "Ouvrir",
+    demoNotice:
+      "FiscCam vous aide à estimer et organiser votre fiscalité. Il ne remplace pas votre déclaration officielle auprès de la DGI.",
+  },
+  landing: {
+    slideNav: "Aller au message",
+    previous: "Message précédent",
+    next: "Message suivant",
+    pause: "Mettre le diaporama en pause",
+    play: "Reprendre le diaporama",
+    slides: [
+      {
+        eyebrow: "Estimation claire",
+        title: "Vous ne savez pas combien d'impôt vous devez ?",
+        text: "FiscCam estime votre IGS ou votre impôt réel à partir de votre chiffre d'affaires, avec le barème officiel camerounais et les réductions auxquelles vous avez droit.",
+        primary: "Simuler mes impôts",
+        secondary: "Créer mon compte",
+        alt: "Commerçant consultant son estimation fiscale sur son téléphone",
+      },
+      {
+        eyebrow: "Échéances suivies",
+        title: "Une date oubliée peut coûter cher.",
+        text: "Votre calendrier fiscal est généré automatiquement : versements trimestriels, déclaration annuelle et rappels avant chaque échéance.",
+        primary: "Créer mon compte",
+        secondary: "Voir les échéances",
+        alt: "Calendrier fiscal avec rappels et échéances validées",
+      },
+      {
+        eyebrow: "Justificatifs au même endroit",
+        title: "Vos factures et reçus, toujours retrouvés.",
+        text: "Enregistrez vos ventes, dépenses, factures et documents. Tout reste organisé, même lorsque la connexion est instable.",
+        primary: "Commencer maintenant",
+        secondary: "Consulter les fiches",
+        alt: "Documents, factures et justificatifs protégés dans un espace unique",
+      },
+    ],
+    problemsTitle: "Ces situations vous parlent ?",
+    problemsSubtitle:
+      "Beaucoup de petits commerçants perdent du temps et de l'argent faute d'information claire. FiscCam a été conçu pour changer cela.",
+    problems: [
+      {
+        title: "« Combien dois-je payer ? »",
+        text: "Les tranches, la TVA et les centimes additionnels sont difficiles à comprendre sans aide.",
+      },
+      {
+        title: "« J'ai oublié la date. »",
+        text: "Un versement en retard entraîne des pénalités qui réduisent directement votre marge.",
+      },
+      {
+        title: "« Où sont mes reçus ? »",
+        text: "Les factures et justificatifs se perdent, surtout lorsque tout est conservé sur papier.",
+      },
+      {
+        title: "« Je ne comprends pas les textes. »",
+        text: "Le langage fiscal est technique et les informations fiables sont dispersées.",
+      },
+    ],
+    howTitle: "Comment ça marche",
+    howSubtitle: "Trois étapes simples, sans jargon comptable.",
+    steps: [
+      {
+        title: "Créez votre compte",
+        text: "Inscrivez votre entreprise avec son NIU et votre régime fiscal. L'inscription prend quelques minutes.",
+      },
+      {
+        title: "Renseignez votre activité",
+        text: "Ajoutez votre chiffre d'affaires, vos ventes et vos dépenses au fil de l'année.",
+      },
+      {
+        title: "Suivez et agissez",
+        text: "Consultez votre estimation, vos échéances et vos documents. Des rappels vous accompagnent.",
+      },
+    ],
+    benefitsTitle: "Ce que FiscCam vous apporte",
+    benefitsSubtitle: "Des réponses concrètes, au quotidien.",
+    benefits: [
+      {
+        title: "Une estimation transparente",
+        text: "Le barème appliqué, la classe et le détail du calcul sont toujours affichés.",
+      },
+      {
+        title: "Un calendrier fiable",
+        text: "Les échéances IGS et régime réel sont calculées selon votre situation.",
+      },
+      {
+        title: "Des preuves organisées",
+        text: "Ventes, dépenses, factures et documents réunis dans un même espace.",
+      },
+      {
+        title: "Un accompagnement utile",
+        text: "Fiches fiscales, guides pas à pas et assistant pour répondre à vos questions.",
+      },
+    ],
+    limitsTitle: "Ce que FiscCam ne remplace pas",
+    limitsSubtitle:
+      "Nous préférons être clairs : FiscCam est un outil d'aide, pas une administration fiscale.",
+    limits: [
+      "Les montants affichés sont des estimations indicatives ; seul votre centre des impôts fait foi.",
+      "FiscCam ne transmet pas encore vos déclarations à la DGI : vos démarches officielles restent obligatoires.",
+      "L'envoi de SMS et les paiements Mobile Money sont en mode pilote dans cette version.",
+      "Vos données sont conservées sur le serveur de cette version ; une sauvegarde régulière reste recommandée.",
+    ],
+    pathsTitle: "Par où commencer ?",
+    pathsSubtitle: "Choisissez la situation qui vous ressemble.",
+    paths: [
+      {
+        title: "Je découvre mes impôts",
+        text: "Estimez votre impôt en quelques clics, sans créer de compte.",
+        cta: "Ouvrir le simulateur",
+      },
+      {
+        title: "Je veux suivre mon activité",
+        text: "Créez votre espace pour gérer vos échéances, factures et justificatifs.",
+        cta: "Créer mon compte",
+      },
+      {
+        title: "J'ai une question précise",
+        text: "Consultez les fiches fiscales ou posez votre question à l'assistant.",
+        cta: "Voir l'aide",
+      },
+    ],
+    finalTitle: "Prenez de l'avance sur vos obligations.",
+    finalText:
+      "Quelques minutes suffisent pour y voir plus clair et éviter les mauvaises surprises.",
+    finalPrimary: "Créer mon compte",
+    finalSecondary: "Simuler mon impôt",
+  },
+  dashboard: {
+    greeting: "Bonjour",
+    subtitle: "Voici l'essentiel de votre espace fiscal.",
+    nextDeadline: "Prochaine échéance",
+    noDeadline: "Aucune échéance enregistrée",
+    noDeadlineText:
+      "Complétez votre profil puis générez vos obligations pour afficher votre calendrier.",
+    openObligations: "Voir mes obligations",
+    quickActions: "Actions rapides",
+    actions: [
+      { title: "Mes obligations", text: "Consulter les échéances et les montants à payer." },
+      { title: "Simuler mon impôt", text: "Estimer l'IGS ou l'impôt réel selon votre activité." },
+      { title: "Enregistrer une opération", text: "Ajouter une vente ou une dépense déductible." },
+      { title: "Créer une facture", text: "Préparer une facture avec TVA et l'imprimer." },
+    ],
+    completeProfile: "Compléter mon profil",
   },
   simulateur: {
     title: "Simulateur d'impôt",
@@ -248,10 +390,8 @@ const fr = {
     create: "Créer la facture",
     view: "Voir la facture",
     seller: "Émetteur",
-    sellerName: "FiscCam — commerçant de démonstration",
-    sellerId: "NIU : en attente d'intégration du profil",
     legal:
-      "Facture générée par FiscCam. Les mentions légales définitives (NIU, adresse, régime) seront reprises du profil commerçant à l'intégration.",
+      "Facture générée avec FiscCam. Les mentions légales (NIU, adresse, régime) sont reprises de votre profil commerçant.",
     amountInWords: "Arrêtée à la somme de",
     noInvoices: "Aucune facture émise",
     noInvoicesHint: "Créez votre première facture pour la voir apparaître ici.",
@@ -417,7 +557,7 @@ const fr = {
   adminStats: {
     title: "Tableau de supervision",
     subtitle:
-      "Utilisateurs, paiements enregistrés et rappels envoyés.",
+      "Suivez les comptes, les paiements enregistrés et les rappels envoyés depuis un seul tableau de bord.",
     users: "Utilisateurs",
     totalUsers: "Comptes totaux",
     activeUsers: "Comptes actifs",
@@ -437,7 +577,7 @@ const fr = {
     byChannel: "Rappels envoyés par canal",
     exportCsv: "Exporter en CSV",
     notice:
-      "Référentiel de démonstration.",
+      "Les compteurs sont calculés à partir des comptes, paiements et rappels actuellement enregistrés sur ce serveur.",
     refresh: "Rafraîchir",
     noData: "Aucune donnée",
     count: "Comptes",
@@ -445,8 +585,8 @@ const fr = {
     channel: "Canal",
   },
   footer: {
-    safety: "Confidentialité et données de démonstration",
-    demo: "Version de démonstration : les données sont conservées localement.",
+    safety: "Vos informations restent privées et ne sont pas partagées avec des tiers.",
+    demo: "Version pilote — vos données restent sur ce serveur.",
   },
   accessDenied: {
     title: "Accès refusé",
@@ -464,9 +604,7 @@ const fr = {
     verifyCode: "Valider et se connecter",
     verifying: "Vérification…",
     changePhone: "Changer de numéro",
-    sandboxNotice: "Mode SMS sandbox local : code OTP généré pour vos tests :",
-    demoTitle: "Accès rapide par rôle (démonstration)",
-    demoSubtitle: "Testez immédiatement les permissions RBAC (BF-06) et le back-office admin.",
+    sandboxNotice: "Mode pilote : l'envoi de SMS n'étant pas encore activé, votre code de connexion s'affiche ici.",
     logout: "Déconnexion sécurisée",
     connectedAs: "Connecté :",
     notConnected: "Visiteur",
@@ -478,6 +616,10 @@ const fr = {
   register: {
     title: "Créer un compte commerçant",
     subtitle: "Renseignez votre identité fiscale et votre régime, puis validez votre numéro camerounais par code OTP.",
+    identitySection: "Vos informations",
+    businessSection: "Votre activité",
+    reassurance:
+      "Ces informations servent uniquement à calculer et suivre vos obligations fiscales. Vous pourrez les modifier plus tard.",
     fullNameLabel: "Nom et prénom du responsable",
     businessNameLabel: "Nom ou raison sociale du commerce",
     niuLabel: "NIU (Numéro d'Identifiant Unique)",
@@ -679,7 +821,6 @@ const en: Dictionary = {
     offline: "Offline",
     online: "Online",
     language: "Language",
-    demoData: "Demo data",
     seeAll: "See all",
     saved: "Saved.",
     requiredFields: "Fill in the required fields.",
@@ -731,7 +872,8 @@ const en: Dictionary = {
   },
   home: {
     browserTitle: "Home",
-    eyebrow: "For businesses in Cameroon",
+    eyebrow: "Your taxes, simpler every day",
+    audience: "Built for Cameroonian traders",
     title: "Manage your obligations, calculate and document your business",
     subtitle:
       "Sign in with OTP, track tax deadlines and reminders, estimate your tax by regime, record operations and read clear tax sheets.",
@@ -744,7 +886,7 @@ const en: Dictionary = {
     status: "Status",
     noRules: "No ruleset is configured yet. An administrator must create one.",
     modulesTitle: "Your tools",
-    modulesSubtitle: "Quick access to the tools you need.",
+    modulesSubtitle: "The essentials to track and document your business activity.",
     nextDeadlinesTitle: "Upcoming deadlines",
     parametersTitle: "Calculation settings",
     cardObligationsTitle: "Obligations & calendar",
@@ -762,6 +904,148 @@ const en: Dictionary = {
     cardAdminTitle: "Back office",
     cardAdminText: "Versioned rules, account management, SMS broadcasts and supervision.",
     open: "Open",
+    demoNotice:
+      "FiscCam helps you estimate and organise your taxes. It does not replace your official declaration with the tax administration.",
+  },
+  landing: {
+    slideNav: "Go to message",
+    previous: "Previous message",
+    next: "Next message",
+    pause: "Pause the slideshow",
+    play: "Resume the slideshow",
+    slides: [
+      {
+        eyebrow: "Clear estimate",
+        title: "Not sure how much tax you owe?",
+        text: "FiscCam estimates your IGS or actual-regime tax from your turnover, using the official Cameroonian scale and the reductions you are entitled to.",
+        primary: "Estimate my taxes",
+        secondary: "Create my account",
+        alt: "Shop owner checking a tax estimate on a phone",
+      },
+      {
+        eyebrow: "Deadlines tracked",
+        title: "One missed date can cost you dearly.",
+        text: "Your tax calendar is generated automatically: quarterly instalments, annual declaration and reminders before every deadline.",
+        primary: "Create my account",
+        secondary: "See the deadlines",
+        alt: "Tax calendar with reminders and completed deadlines",
+      },
+      {
+        eyebrow: "Records in one place",
+        title: "Your invoices and receipts, always found.",
+        text: "Record sales, expenses, invoices and documents. Everything stays organised, even when the connection is unreliable.",
+        primary: "Get started",
+        secondary: "Read the tax sheets",
+        alt: "Invoices, receipts and records protected in one workspace",
+      },
+    ],
+    problemsTitle: "Does this sound familiar?",
+    problemsSubtitle:
+      "Many small traders lose time and money for lack of clear information. FiscCam was designed to change that.",
+    problems: [
+      {
+        title: "“How much should I pay?”",
+        text: "Brackets, VAT and local additional centimes are hard to understand without help.",
+      },
+      {
+        title: "“I forgot the date.”",
+        text: "A late payment leads to penalties that directly reduce your margin.",
+      },
+      {
+        title: "“Where are my receipts?”",
+        text: "Invoices and supporting documents get lost, especially when everything is on paper.",
+      },
+      {
+        title: "“I don't understand the rules.”",
+        text: "Tax language is technical and reliable information is scattered.",
+      },
+    ],
+    howTitle: "How it works",
+    howSubtitle: "Three simple steps, no accounting jargon.",
+    steps: [
+      {
+        title: "Create your account",
+        text: "Register your business with its NIU and tax regime. Sign-up takes a few minutes.",
+      },
+      {
+        title: "Describe your activity",
+        text: "Add your turnover, sales and expenses as the year goes on.",
+      },
+      {
+        title: "Track and act",
+        text: "Review your estimate, deadlines and documents. Reminders keep you on schedule.",
+      },
+    ],
+    benefitsTitle: "What FiscCam gives you",
+    benefitsSubtitle: "Concrete answers, every day.",
+    benefits: [
+      {
+        title: "A transparent estimate",
+        text: "The scale used, the bracket and the calculation details are always shown.",
+      },
+      {
+        title: "A reliable calendar",
+        text: "IGS and actual-regime deadlines are calculated for your situation.",
+      },
+      {
+        title: "Organised evidence",
+        text: "Sales, expenses, invoices and documents gathered in one place.",
+      },
+      {
+        title: "Useful guidance",
+        text: "Tax sheets, step-by-step guides and an assistant for your questions.",
+      },
+    ],
+    limitsTitle: "What FiscCam does not replace",
+    limitsSubtitle:
+      "Let us be clear: FiscCam is a support tool, not a tax administration.",
+    limits: [
+      "Amounts shown are indicative estimates; only your tax centre has the final say.",
+      "FiscCam does not yet file your declarations with the DGI: official procedures remain your responsibility.",
+      "SMS delivery and Mobile Money payments are in pilot mode in this version.",
+      "Your data is stored on this version's server; regular backups are still recommended.",
+    ],
+    pathsTitle: "Where would you like to start?",
+    pathsSubtitle: "Choose the situation that fits you.",
+    paths: [
+      {
+        title: "I am discovering my taxes",
+        text: "Estimate your tax in a few clicks, without creating an account.",
+        cta: "Open the simulator",
+      },
+      {
+        title: "I want to track my business",
+        text: "Create your workspace to manage deadlines, invoices and records.",
+        cta: "Create my account",
+      },
+      {
+        title: "I have a specific question",
+        text: "Read the tax sheets or ask the assistant.",
+        cta: "See the help centre",
+      },
+    ],
+    finalTitle: "Stay ahead of your obligations.",
+    finalText:
+      "A few minutes are enough to see clearly and avoid unpleasant surprises.",
+    finalPrimary: "Create my account",
+    finalSecondary: "Estimate my tax",
+  },
+  dashboard: {
+    greeting: "Hello",
+    subtitle: "Here is the essentials of your tax workspace.",
+    nextDeadline: "Next deadline",
+    noDeadline: "No deadline recorded",
+    noDeadlineText:
+      "Complete your profile then generate your obligations to display your calendar.",
+    openObligations: "View my obligations",
+    quickActions: "Quick actions",
+    actions: [
+      { title: "My obligations", text: "Review deadlines and amounts due." },
+      { title: "Estimate my tax", text: "Estimate IGS or actual-regime tax for your business." },
+      { title: "Record an operation", text: "Add a sale or a deductible expense." },
+      { title: "Create an invoice", text: "Prepare an invoice with VAT and print it." },
+    ],
+    completeProfile: "Complete my profile",
   },
   simulateur: {
     title: "Tax simulator",
@@ -884,10 +1168,8 @@ const en: Dictionary = {
     create: "Create the invoice",
     view: "View invoice",
     seller: "Issuer",
-    sellerName: "FiscCam — demo trader",
-    sellerId: "NIU: pending profile integration",
     legal:
-      "Invoice generated by FiscCam. Final legal details (NIU, address, regime) will come from the trader profile at integration.",
+      "Invoice generated with FiscCam. Legal details (NIU, address, regime) are taken from your trader profile.",
     amountInWords: "Amount in words",
     noInvoices: "No invoice issued",
     noInvoicesHint: "Create your first invoice to see it here.",
@@ -1053,7 +1335,7 @@ const en: Dictionary = {
   adminStats: {
     title: "Supervision dashboard",
     subtitle:
-      "Users, recorded payments and reminders sent.",
+      "Track accounts, recorded payments and sent reminders from a single dashboard.",
     users: "Users",
     totalUsers: "Total accounts",
     activeUsers: "Active accounts",
@@ -1073,7 +1355,7 @@ const en: Dictionary = {
     byChannel: "Reminders sent by channel",
     exportCsv: "Export to CSV",
     notice:
-      "Demo read model.",
+      "Counters are computed from the accounts, payments and reminders currently stored on this server.",
     refresh: "Refresh",
     noData: "No data",
     count: "Accounts",
@@ -1081,8 +1363,8 @@ const en: Dictionary = {
     channel: "Channel",
   },
   footer: {
-    safety: "Privacy and demo data",
-    demo: "Demo version: your data is stored locally.",
+    safety: "Your information stays private and is not shared with third parties.",
+    demo: "Pilot version — your data stays on this server.",
   },
   accessDenied: {
     title: "Access denied",
@@ -1100,9 +1382,7 @@ const en: Dictionary = {
     verifyCode: "Verify and sign in",
     verifying: "Verifying…",
     changePhone: "Change phone number",
-    sandboxNotice: "Local SMS sandbox mode: generated OTP code for testing:",
-    demoTitle: "Quick role switcher (demo)",
-    demoSubtitle: "Instantly test RBAC permissions (BF-06) and admin back-office access.",
+    sandboxNotice: "Pilot mode: SMS delivery is not active yet, so your sign-in code is shown here.",
     logout: "Secure sign out",
     connectedAs: "Signed in:",
     notConnected: "Visitor",
@@ -1114,6 +1394,10 @@ const en: Dictionary = {
   register: {
     title: "Create a trader account",
     subtitle: "Enter your tax profile and regime, then verify your Cameroonian phone number with an OTP code.",
+    identitySection: "Your information",
+    businessSection: "Your business",
+    reassurance:
+      "This information is only used to calculate and track your tax obligations. You can change it later.",
     fullNameLabel: "Owner full name",
     businessNameLabel: "Business or trader name",
     niuLabel: "NIU (Taxpayer Identification Number)",

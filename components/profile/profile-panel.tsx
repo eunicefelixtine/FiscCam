@@ -12,6 +12,7 @@ import {
 } from "@/app/actions/profile";
 import { logoutAction } from "@/app/actions/auth";
 import { Alert, Badge, Card, CardHeader, EmptyState } from "@/components/ui";
+import { Icon } from "@/components/ui/icon";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getRegimeLabel } from "@/lib/i18n/dictionaries";
@@ -401,7 +402,11 @@ export function ProfilePanel({
                       {Object.entries(entry.changedFields).map(([field, diff]) => (
                         <li key={field}>
                           <span className="font-semibold text-ink">{field}</span> :{" "}
-                          <span className="line-through text-muted">{diff.before ?? "—"}</span> →{" "}
+                          <span className="line-through text-muted">{diff.before ?? "—"}</span>{" "}
+                          <Icon
+                            name="arrow-right"
+                            className="mx-0.5 inline size-3 align-[-1px] text-muted"
+                          />{" "}
                           <span className="font-medium text-primary-dark">{diff.after ?? "—"}</span>
                         </li>
                       ))}
