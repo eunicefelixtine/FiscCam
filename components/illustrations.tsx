@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactNode } from "react";
 
 type IllustrationKey =
   | "home"
@@ -288,14 +288,22 @@ const ILLUSTRATIONS: Record<IllustrationKey, ReactNode> = {
 
 export function Illustration({
   key,
-  className = "mx-auto",
+  className = "mx-auto w-48 h-48",
 }: {
   key: IllustrationKey;
   className?: string;
 }) {
-  return <div className={className}>{ILLUSTRATIONS[key]}</div>;
+  const svg = ILLUSTRATIONS[key];
+  const element = isValidElement(svg)
+    ? cloneElement(svg as React.ReactElement, { width: "100%", height: "100%" } as any)
+    : svg;
+  return <div className={className}>{element}</div>;
 }
 
-export function EmptyIllustration({ className = "mx-auto" }: { className?: string }) {
-  return <div className={className}>{ILLUSTRATIONS.empty}</div>;
+export function EmptyIllustration({ className = "mx-auto w-32 h-32" }: { className?: string }) {
+  const svg = ILLUSTRATIONS.empty;
+  const element = isValidElement(svg)
+    ? cloneElement(svg as React.ReactElement, { width: "100%", height: "100%" } as any)
+    : svg;
+  return <div className={className}>{element}</div>;
 }
