@@ -288,7 +288,7 @@ const ILLUSTRATIONS: Record<IllustrationKey, ReactNode> = {
 
 export function Illustration({
   key,
-  className = "mx-auto w-64 h-64 rounded-2xl border border-line bg-surface p-6 shadow-sm",
+  className = "mx-auto w-96 h-96 rounded-3xl border-2 border-primary bg-primary-soft p-8 shadow-lg",
 }: {
   key: IllustrationKey;
   className?: string;
@@ -297,15 +297,27 @@ export function Illustration({
   const element = isValidElement(svg)
     ? cloneElement(svg as React.ReactElement, { width: "100%", height: "100%" } as any)
     : svg;
-  return <div className={className}>{element}</div>;
+  return (
+    <div className={className}>
+      <div className="w-full h-full flex items-center justify-center">
+        {element}
+      </div>
+    </div>
+  );
 }
 
 export function EmptyIllustration({
-  className = "mx-auto w-48 h-48 rounded-2xl border border-line bg-surface p-4 shadow-sm",
+  className = "mx-auto w-72 h-72 rounded-3xl border-2 border-line bg-canvas p-6 shadow-sm",
 }: { className?: string }) {
   const svg = ILLUSTRATIONS.empty;
   const element = isValidElement(svg)
     ? cloneElement(svg as React.ReactElement, { width: "100%", height: "100%" } as any)
     : svg;
-  return <div className={className}>{element}</div>;
+  return (
+    <div className={className}>
+      <div className="w-full h-full flex items-center justify-center">
+        {element}
+      </div>
+    </div>
+  );
 }
