@@ -444,8 +444,8 @@ const fr = {
   },
   footer: {
     lot: "FiscCam — gestion fiscale des commerçants camerounais",
-    safety: "HTTPS, sessions signées HttpOnly, RBAC et journal d'audit applicatif.",
-    demo: "Démonstration locale — aucune donnée réelle.",
+    safety: "",
+    demo: "",
   },
   accessDenied: {
     title: "Accès refusé",
@@ -1072,8 +1072,8 @@ const en: Dictionary = {
   },
   footer: {
     lot: "FiscCam — tax management for Cameroonian traders",
-    safety: "HTTPS, signed HttpOnly sessions, RBAC and application-level audit log.",
-    demo: "Local demonstration — no real data.",
+    safety: "",
+    demo: "",
   },
   accessDenied: {
     title: "Access denied",
