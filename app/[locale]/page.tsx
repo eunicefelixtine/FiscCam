@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getDictionary, getRegimeLabel } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/config";
@@ -9,6 +10,16 @@ import { formatDate } from "@/lib/domain/money";
 import { nextDeadline } from "@/lib/domain/tax";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return { title: getDictionary(locale).home.browserTitle };
+}
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -93,47 +104,46 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <div className="space-y-8">
-      <div className="mx-auto mt-8">
-        <Illustration illustration="home" className="w-64 h-64" />
-      </div>
-      <section className="overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-primary via-primary to-primary-dark px-6 py-8 text-white sm:px-10 sm:py-12">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
-          {dict.home.eyebrow}
-        </p>
-        <h1 className="mt-3 max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl">
-          {dict.home.title}
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
-          {dict.home.subtitle}
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href={primaryCtaHref} className="btn bg-white text-primary-dark hover:bg-white/90">
-            {primaryCtaLabel}
-          </Link>
-          {!isSignedIn ? (
-            <Link
-              href={`/${locale}/inscription`}
-              className="btn border border-white/40 bg-white/10 text-white hover:bg-white/20"
-            >
-              {dict.auth.signUp}
-            </Link>
-          ) : null}
-          <Link
-            href={`/${locale}/simulateur`}
-            className="btn border border-white/30 text-white hover:bg-white/10"
-          >
-            {dict.home.ctaSimulate}
-          </Link>
+      <section className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-primary via-primary to-primary-dark px-6 py-8 text-white sm:px-10 sm:py-12">
+        <div className="absolute inset-0 z-0">
+          <Illustration illustration="homeHero" className="w-full h-full object-cover" />
         </div>
-        <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-xs text-white/70">
-          <span className="inline-flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-            {dict.disclaimer.badge}
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-white/50" aria-hidden />
-            {dict.footer.lot}
-          </span>
+        <div className="absolute inset-0 bg-black/40 z-10" />
+        <div className="relative z-20">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
+            {dict.home.eyebrow}
+          </p>
+          <h1 className="mt-3 max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl">
+            {dict.home.title}
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/80 sm:text-base">
+            {dict.home.subtitle}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href={primaryCtaHref} className="btn bg-white text-primary-dark hover:bg-white/90">
+              {primaryCtaLabel}
+            </Link>
+            {!isSignedIn ? (
+              <Link
+                href={`/${locale}/inscription`}
+                className="btn border border-white/40 bg-white/10 text-white hover:bg-white/20"
+              >
+                {dict.auth.signUp}
+              </Link>
+            ) : null}
+            <Link
+              href={`/${locale}/simulateur`}
+              className="btn border border-white/30 text-white hover:bg-white/10"
+            >
+              {dict.home.ctaSimulate}
+            </Link>
+          </div>
+          <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-xs text-white/70">
+            <span className="inline-flex items-center gap-2">
+              <span className="size-1.5 rounded-full bg-accent" aria-hidden />
+              {dict.disclaimer.badge}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -162,7 +172,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         <Card className="card-pad">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            {dict.declaration.taxEstimate}
+            {dict.home.nextDeadlinesTitle}
           </p>
           {active ? (
             <ul className="mt-2 space-y-1.5 text-sm text-ink-soft">
@@ -183,7 +193,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         <Card className="card-pad">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-            {dict.adminRules.deadlinesTitle}
+            {dict.home.parametersTitle}
           </p>
           <ul className="mt-2 space-y-1.5 text-sm text-ink-soft">
             <li>
@@ -237,9 +247,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      <p className="rounded-xl border border-line bg-surface px-4 py-3 text-xs text-muted">
-        {dict.home.demoNotice}
-      </p>
     </div>
   );
 }

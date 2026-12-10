@@ -93,7 +93,8 @@ const fr = {
     partages: "Partages sécurisés",
   },
   home: {
-    eyebrow: "FiscCam — gestion fiscale des commerçants camerounais",
+    browserTitle: "Accueil",
+    eyebrow: "Pour les commerçants au Cameroun",
     title: "Gérez vos obligations, calculez et justifiez votre activité",
     subtitle:
       "Connectez-vous par OTP, suivez vos échéances et rappels, estimez votre impôt selon votre régime, saisissez vos opérations et consultez les fiches fiscales.",
@@ -106,7 +107,9 @@ const fr = {
     status: "Statut",
     noRules: "Aucun jeu de règles n'est encore configuré. Un administrateur doit le créer.",
     modulesTitle: "Vos outils",
-    modulesSubtitle: "Chaque module est testé indépendamment et prêt pour l'intégration finale.",
+    modulesSubtitle: "Accédez rapidement aux outils dont vous avez besoin.",
+    nextDeadlinesTitle: "Prochaines échéances",
+    parametersTitle: "Paramètres de calcul",
     cardObligationsTitle: "Obligations & calendrier",
     cardObligationsText: "Génération annuelle, ajout manuel, 5 statuts, pénalités et rappels J-7/J-3/J-1.",
     cardProfileTitle: "Compte OTP, profil & équipe",
@@ -122,8 +125,6 @@ const fr = {
     cardAdminTitle: "Back-office",
     cardAdminText: "Règles versionnées, gestion des comptes, diffusions SMS et supervision.",
     open: "Ouvrir",
-    demoNotice:
-      "Version de démonstration utilisant une persistance locale (JSON).",
   },
   simulateur: {
     title: "Simulateur d'impôt",
@@ -444,9 +445,8 @@ const fr = {
     channel: "Canal",
   },
   footer: {
-    lot: "FiscCam — gestion fiscale des commerçants camerounais",
-    safety: "",
-    demo: "",
+    safety: "Confidentialité et données de démonstration",
+    demo: "Version de démonstration : les données sont conservées localement.",
   },
   accessDenied: {
     title: "Accès refusé",
@@ -730,7 +730,8 @@ const en: Dictionary = {
     partages: "Secure sharing",
   },
   home: {
-    eyebrow: "FiscCam — tax management for Cameroonian traders",
+    browserTitle: "Home",
+    eyebrow: "For businesses in Cameroon",
     title: "Manage your obligations, calculate and document your business",
     subtitle:
       "Sign in with OTP, track tax deadlines and reminders, estimate your tax by regime, record operations and read clear tax sheets.",
@@ -743,7 +744,9 @@ const en: Dictionary = {
     status: "Status",
     noRules: "No ruleset is configured yet. An administrator must create one.",
     modulesTitle: "Your tools",
-    modulesSubtitle: "Each module is independently tested and ready for final integration.",
+    modulesSubtitle: "Quick access to the tools you need.",
+    nextDeadlinesTitle: "Upcoming deadlines",
+    parametersTitle: "Calculation settings",
     cardObligationsTitle: "Obligations & calendar",
     cardObligationsText: "Annual generation, manual entry, 5 statuses, penalties and J-7/J-3/J-1 reminders.",
     cardProfileTitle: "OTP account, profile & team",
@@ -759,8 +762,6 @@ const en: Dictionary = {
     cardAdminTitle: "Back office",
     cardAdminText: "Versioned rules, account management, SMS broadcasts and supervision.",
     open: "Open",
-    demoNotice:
-      "Demonstration version using local persistence (JSON).",
   },
   simulateur: {
     title: "Tax simulator",
@@ -1080,9 +1081,8 @@ const en: Dictionary = {
     channel: "Channel",
   },
   footer: {
-    lot: "FiscCam — tax management for Cameroonian traders",
-    safety: "",
-    demo: "",
+    safety: "Privacy and demo data",
+    demo: "Demo version: your data is stored locally.",
   },
   accessDenied: {
     title: "Access denied",

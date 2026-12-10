@@ -7,6 +7,7 @@ import { LocaleSwitcher } from "./locale-switcher";
 import { NavSection, type NavItem } from "./nav-link";
 import { SessionBadge, type SessionSummary } from "./session-badge";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { MobileMenu } from "./mobile-menu";
 
 function navItems(
   locale: Locale,
@@ -121,10 +122,6 @@ export function AppShell({
           <NavSection title={dict.nav.help} items={help} />
           <NavSection title={dict.nav.admin} items={admin} />
         </nav>
-        <div className="border-t border-line p-4">
-          <p className="text-[11px] leading-relaxed text-muted">{dict.footer.lot}</p>
-          <p className="mt-1 text-[11px] text-muted">{dict.footer.demo}</p>
-        </div>
       </aside>
 
       <div className="flex min-w-0 flex-col">
@@ -136,20 +133,12 @@ export function AppShell({
               </span>
               <span className="text-sm font-bold">FiscCam</span>
             </Link>
-            <details className="relative lg:hidden">
-              <summary className="btn-secondary cursor-pointer list-none px-3 py-2 text-xs">
-                {dict.nav.menu}
-              </summary>
-              <div className="absolute left-0 top-11 z-30 max-h-[75vh] w-64 overflow-y-auto rounded-2xl border border-line bg-surface p-3 shadow-xl">
-                <NavSection title={dict.nav.mySpace} items={space} />
-                <NavSection title={dict.nav.myActivity} items={activity} />
-                <NavSection title={dict.nav.help} items={help} />
-                <NavSection title={dict.nav.admin} items={admin} />
-              </div>
-            </details>
-            <span className="hidden text-xs font-medium text-muted xl:inline">
-              {dict.footer.lot}
-            </span>
+            <MobileMenu label={dict.nav.menu}>
+              <NavSection title={dict.nav.mySpace} items={space} />
+              <NavSection title={dict.nav.myActivity} items={activity} />
+              <NavSection title={dict.nav.help} items={help} />
+              <NavSection title={dict.nav.admin} items={admin} />
+            </MobileMenu>
           </div>
           <div className="flex items-center gap-2">
             <SessionBadge
@@ -173,7 +162,6 @@ export function AppShell({
 
         <footer className="no-print border-t border-line px-4 py-5 text-xs text-muted sm:px-6">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-            <span>{dict.footer.safety}</span>
             <span>{dict.footer.demo}</span>
           </div>
         </footer>
