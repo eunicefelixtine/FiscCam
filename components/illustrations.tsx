@@ -32,7 +32,7 @@ const svgHome = (
     <path d="M80 130 L120 130 L120 160 L80 160 Z" fill="#f2c200" />
     <circle cx="70" cy="170" r="6" fill="#e3f3ea" />
     <circle cx="130" cy="170" r="6" fill="#e3f3ea" />
-    <text x="100" y="40" font-family="sans-serif" font-size="14" fill="#10251d" text-anchor="middle">FiscCam</text>
+    <text x="100" y="40" font-family="sans-serif" font-size="14" fill="#10251d" textAnchor="middle">FiscCam</text>
   </svg>
 );
 
@@ -40,8 +40,8 @@ const svgHomeHero = (
   <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#0b7a4b" />
-        <stop offset="100%" stop-color="#075a37" />
+        <stop offset="0%" stopColor="#0b7a4b" />
+        <stop offset="100%" stopColor="#075a37" />
       </linearGradient>
     </defs>
     <rect width="400" height="400" fill="url(#heroGrad)" />
@@ -49,15 +49,15 @@ const svgHomeHero = (
     <circle cx="60" cy="340" r="30" fill="#f2c200" opacity="0.2" />
     <circle cx="300" cy="320" r="20" fill="#f2c200" opacity="0.2" />
     <rect x="20" y="20" width="360" height="60" rx="30" fill="#ffffff" opacity="0.15" />
-    <text x="200" y="55" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ffffff" text-anchor="middle">FiscCam</text>
+    <text x="200" y="55" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ffffff" textAnchor="middle">FiscCam</text>
     <circle cx="220" cy="200" r="55" fill="#e3f3ea" />
     <circle cx="220" cy="185" r="22" fill="#d4edda" />
-    <path d="M200 190 Q220 175 240 190" stroke="#2d5a3d" stroke-width="3" fill="none" stroke-linecap="round" />
+    <path d="M200 190 Q220 175 240 190" stroke="#2d5a3d" strokeWidth="3" fill="none" strokeLinecap="round" />
     <circle cx="210" cy="178" r="3" fill="#2d5a3d" />
     <circle cx="230" cy="178" r="3" fill="#2d5a3d" />
     <circle cx="220" cy="165" r="4" fill="#2d5a3d" />
-    <path d="M220 205 L220 260" stroke="#8b4513" stroke-width="6" stroke-linecap="round" />
-    <path d="M200 260 Q220 275 240 260" stroke="#8b4513" stroke-width="4" fill="none" stroke-linecap="round" />
+    <path d="M220 205 L220 260" stroke="#8b4513" strokeWidth="6" strokeLinecap="round" />
+    <path d="M200 260 Q220 275 240 260" stroke="#8b4513" strokeWidth="4" fill="none" strokeLinecap="round" />
     <circle cx="200" cy="270" r="2" fill="#8b4513" />
     <circle cx="240" cy="270" r="2" fill="#8b4513" />
     <rect x="120" y="240" width="40" height="30" fill="#f2c200" rx="4" />
@@ -66,15 +66,15 @@ const svgHomeHero = (
     <rect x="100" y="270" width="80" height="20" fill="#e3f3ea" rx="10" />
     <rect x="100" y="275" width="40" height="12" fill="#f2c200" rx="6" />
     <rect x="100" y="290" width="60" height="12" fill="#d4edda" rx="6" />
-    <path d="M40 300 Q100 310 160 300" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.5" />
-    <path d="M40 315 Q100 325 160 315" stroke="#ffffff" stroke-width="2" fill="none" opacity="0.5" />
+    <path d="M40 300 Q100 310 160 300" stroke="#ffffff" strokeWidth="2" fill="none" opacity="0.5" />
+    <path d="M40 315 Q100 325 160 315" stroke="#ffffff" strokeWidth="2" fill="none" opacity="0.5" />
     <rect x="30" y="330" width="100" height="50" fill="#ffffff" opacity="0.2" rx="10" />
-    <text x="80" y="355" font-family="sans-serif" font-size="12" fill="#ffffff" text-anchor="middle">Marchandise</text>
+    <text x="80" y="355" font-family="sans-serif" font-size="12" fill="#ffffff" textAnchor="middle">Marchandise</text>
     <rect x="260" y="250" width="100" height="80" fill="#ffffff" rx="15" opacity="0.15" />
-    <path d="M270 270 L290 285 L310 270 L330 285 L350 270" stroke="#f2c200" stroke-width="3" fill="none" />
-    <path d="M270 290 L290 305 L310 290 L330 305 L350 290" stroke="#f2c200" stroke-width="3" fill="none" />
+    <path d="M270 270 L290 285 L310 270 L330 285 L350 270" stroke="#f2c200" strokeWidth="3" fill="none" />
+    <path d="M270 290 L290 305 L310 290 L330 305 L350 290" stroke="#f2c200" strokeWidth="3" fill="none" />
     <circle cx="300" cy="310" r="4" fill="#f2c200" />
-    <text x="300" y="345" font-family="sans-serif" font-size="11" fill="#ffffff" text-anchor="middle" opacity="0.8">Tél. +237</text>
+    <text x="300" y="345" font-family="sans-serif" font-size="11" fill="#ffffff" textAnchor="middle" opacity="0.8">Tél. +237</text>
     <rect x="200" y="160" width="10" height="10" fill="#f2c200" />
     <rect x="240" y="150" width="10" height="10" fill="#f2c200" />
     <rect x="200" y="210" width="10" height="10" fill="#f2c200" />
