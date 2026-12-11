@@ -56,18 +56,20 @@ export function PageHeader({
 }) {
   return (
     <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
-      <div className="max-w-3xl">
+      <div className="max-w-4xl">
         {eyebrow ? (
           <p className="eyebrow mb-2 flex items-center gap-2">
             <span className="h-px w-6 bg-accent" aria-hidden />
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-[1.6rem] font-semibold leading-tight text-ink sm:text-[1.85rem]">
+        <h1 className="text-[1.7rem] font-semibold leading-tight text-ink sm:text-[2rem]">
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-2 text-sm leading-relaxed text-muted">{subtitle}</p>
+          <p className="mt-2 max-w-3xl text-[14.5px] leading-relaxed text-muted">
+            {subtitle}
+          </p>
         ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}

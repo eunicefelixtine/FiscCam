@@ -40,7 +40,7 @@ export function SiteHeader({
 
   return (
     <header className="no-print sticky top-0 z-30 border-b border-line bg-canvas">
-      <div className="mx-auto flex h-[62px] w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
+      <div className="mx-auto flex h-[64px] w-full max-w-[1440px] items-center gap-2 px-4 sm:px-6 lg:px-10">
         <Link
           href={`/${locale}`}
           className="rounded-md py-1 focus-visible:outline-2"

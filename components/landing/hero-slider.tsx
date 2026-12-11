@@ -1,13 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import {
-  CalendarIllustration,
-  DocumentsIllustration,
-  EstimationIllustration,
-} from "./illustrations";
 
 export interface HeroSlide {
   eyebrow: string;
@@ -18,10 +14,19 @@ export interface HeroSlide {
   alt: string;
 }
 
-const illustrations = [
-  EstimationIllustration,
-  CalendarIllustration,
-  DocumentsIllustration,
+const photos = [
+  {
+    src: "/images/marche-commercante.jpg",
+    position: "object-[52%_28%]",
+  },
+  {
+    src: "/images/boutique-commercant.jpg",
+    position: "object-[50%_32%]",
+  },
+  {
+    src: "/images/calcul-bureau.jpg",
+    position: "object-center",
+  },
 ];
 
 export function HeroSlider({
@@ -43,7 +48,6 @@ export function HeroSlider({
 }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const regionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -59,121 +63,129 @@ export function HeroSlider({
     if (paused || slides.length < 2) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % slides.length);
-    }, 8000);
+    }, 9000);
     return () => window.clearInterval(timer);
   }, [paused, slides.length]);
 
   const slide = slides[index];
-  const Illustration = illustrations[index % illustrations.length];
+  const photo = photos[index % photos.length];
 
   return (
     <section
-      ref={regionRef}
       aria-roledescription="carrousel"
       aria-label={labels.slideNav}
-      className="relative overflow-hidden rounded-2xl bg-primary text-white"
+      className="relative isolate overflow-hidden rounded-2xl bg-primary-dark"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
+      <Image
+        key={photo.src}
+        src={photo.src}
+        alt=""
+        fill
+        priority={index === 0}
+        sizes="(min-width: 1440px) 1400px, 100vw"
+        className={`hero-photo object-cover ${photo.position}`}
+      />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.7) 1px, transparent 1px)",
-          backgroundSize: "44px 44px",
-        }}
+        className="absolute inset-0 bg-gradient-to-r from-primary-dark via-primary-dark/88 to-primary-dark/25"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-t from-primary-dark/70 via-transparent to-primary-dark/20"
       />
 
-      <div className="relative grid items-center gap-8 px-6 py-9 sm:px-10 sm:py-11 lg:grid-cols-[1.04fr_0.96fr] lg:gap-6 lg:py-12">
-        <div aria-live="polite" aria-atomic="true">
+      <div className="relative flex min-h-[480px] flex-col justify-between px-6 py-8 text-white sm:px-10 sm:py-10 lg:min-h-[540px] lg:px-14 lg:py-12">
+        <div className="max-w-3xl">
           <div key={`text-${index}`} className="hero-in">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.17em] text-white/75">
-              <span className="h-px w-6 bg-accent" aria-hidden />
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">
+              <span className="h-px w-7 bg-accent" aria-hidden />
               {slide.eyebrow}
             </p>
-            <h1 className="mt-4 max-w-xl text-[1.8rem] font-semibold leading-[1.14] sm:text-[2.35rem] lg:min-h-[7.3rem]">
+            <h1 className="mt-4 max-w-2xl text-[2rem] font-semibold leading-[1.08] sm:text-[2.6rem] lg:text-[3.1rem]">
               {slide.title}
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/80 sm:text-[15px] lg:min-h-[5.2rem]">
+            <p className="mt-4 max-w-xl text-[14.5px] leading-relaxed text-white/85 sm:text-[15.5px]">
               {slide.text}
             </p>
 
-            <div className="mt-6 flex flex-wrap gap-2.5">
+            <div className="mt-7 flex flex-wrap gap-2.5">
               <Link
                 href={primaryHrefs[index] ?? primaryHrefs[0]}
-                className="btn bg-white text-primary-dark hover:bg-white/90"
+                className="btn bg-accent text-primary-dark hover:bg-accent/90"
               >
                 {slide.primary}
                 <Icon name="arrow-right" className="size-4" />
               </Link>
               <Link
                 href={secondaryHrefs[index] ?? secondaryHrefs[0]}
-                className="btn border border-white/30 bg-white/5 text-white hover:bg-white/15"
+                className="btn border border-white/35 bg-white/10 text-white hover:bg-white/20"
               >
                 {slide.secondary}
               </Link>
             </div>
           </div>
 
-          {slides.length > 1 ? (
-            <div className="mt-7 flex items-center gap-2">
-              <button
-                type="button"
-                className="grid size-8 place-items-center rounded-full border border-white/25 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                aria-label={labels.previous}
-                onClick={() => setIndex((current) => (current - 1 + slides.length) % slides.length)}
-              >
-                <Icon name="arrow-left" className="size-4" />
-              </button>
+          <p className="sr-only">{slide.alt}</p>
+        </div>
 
-              <div className="flex items-center gap-1.5 px-1">
-                {slides.map((item, dotIndex) => (
-                  <button
-                    key={item.title}
-                    type="button"
-                    aria-label={`${labels.slideNav} ${dotIndex + 1}`}
-                    aria-current={dotIndex === index ? "true" : undefined}
-                    onClick={() => setIndex(dotIndex)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      dotIndex === index ? "w-6 bg-white" : "w-1.5 bg-white/35 hover:bg-white/60"
-                    }`}
-                  />
-                ))}
-              </div>
+        {slides.length > 1 ? (
+          <div className="mt-8 flex items-center gap-2">
+            <button
+              type="button"
+              className="grid size-9 place-items-center rounded-full border border-white/30 text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+              aria-label={labels.previous}
+              onClick={() =>
+                setIndex((current) => (current - 1 + slides.length) % slides.length)
+              }
+            >
+              <Icon name="arrow-left" className="size-4" />
+            </button>
 
-              <button
-                type="button"
-                className="grid size-8 place-items-center rounded-full border border-white/25 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                aria-label={labels.next}
-                onClick={() => setIndex((current) => (current + 1) % slides.length)}
-              >
-                <Icon name="arrow-right" className="size-4" />
-              </button>
-
-              <button
-                type="button"
-                className="ml-1 grid size-8 place-items-center rounded-full border border-white/20 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-                aria-label={paused ? labels.play : labels.pause}
-                aria-pressed={paused}
-                onClick={() => setPaused((current) => !current)}
-              >
-                <Icon name={paused ? "play" : "pause"} className="size-3.5" />
-              </button>
-
-              <span className="ml-1 text-[11px] font-medium tabular-nums text-white/55">
-                {String(index + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
-              </span>
+            <div className="flex items-center gap-1.5 px-1">
+              {slides.map((item, dotIndex) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  aria-label={`${labels.slideNav} ${dotIndex + 1}`}
+                  aria-current={dotIndex === index ? "true" : undefined}
+                  onClick={() => setIndex(dotIndex)}
+                  className={`h-1.5 rounded-full transition-all ${
+                    dotIndex === index
+                      ? "w-7 bg-accent"
+                      : "w-1.5 bg-white/40 hover:bg-white/70"
+                  }`}
+                />
+              ))}
             </div>
-          ) : null}
-        </div>
 
-        <div key={`art-${index}`} className="hero-in relative mx-auto w-full max-w-[440px] lg:max-w-none">
-          <span className="sr-only">{slide.alt}</span>
-          <Illustration />
-        </div>
+            <button
+              type="button"
+              className="grid size-9 place-items-center rounded-full border border-white/30 text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+              aria-label={labels.next}
+              onClick={() => setIndex((current) => (current + 1) % slides.length)}
+            >
+              <Icon name="arrow-right" className="size-4" />
+            </button>
+
+            <button
+              type="button"
+              className="ml-1 grid size-9 place-items-center rounded-full border border-white/25 text-white/75 transition-colors hover:bg-white/15 hover:text-white"
+              aria-label={paused ? labels.play : labels.pause}
+              aria-pressed={paused}
+              onClick={() => setPaused((current) => !current)}
+            >
+              <Icon name={paused ? "play" : "pause"} className="size-3.5" />
+            </button>
+
+            <span className="ml-1 text-[11px] font-medium tabular-nums text-white/60">
+              {String(index + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
+            </span>
+          </div>
+        ) : null}
       </div>
     </section>
   );

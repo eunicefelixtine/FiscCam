@@ -13,23 +13,23 @@
 }
 
 @theme {
-  /* Palette inspirée du drapeau camerounais, en version profonde et sobre. */
-  --color-ink: #13241c;
-  --color-ink-soft: #3d4f45;
-  --color-muted: #5f6d63;
+  /* Palette « argent » : ivoire clair, vert billet profond et or. */
+  --color-ink: #14251d;
+  --color-ink-soft: #3c4d43;
+  --color-muted: #63705f;
   --color-surface: #ffffff;
-  --color-canvas: #f5f6f2;
-  --color-canvas-deep: #ecefe8;
-  --color-line: #e0e5dd;
-  --color-line-strong: #cfd7cd;
-  --color-field-line: #839083;
+  --color-canvas: #f7f4ea;
+  --color-canvas-deep: #efe9da;
+  --color-line: #e3dccb;
+  --color-line-strong: #d5cbb6;
+  --color-field-line: #8a917f;
 
-  --color-primary: #0f6b45;
-  --color-primary-dark: #0a4f33;
-  --color-primary-soft: #e7f2ec;
+  --color-primary: #0d5c3a;
+  --color-primary-dark: #093f28;
+  --color-primary-soft: #e6f0e7;
 
-  --color-accent: #c79a2e;
-  --color-accent-soft: #f8f0da;
+  --color-accent: #c8a02e;
+  --color-accent-soft: #f7efd4;
   --color-accent-ink: #6b4f0c;
 
   --color-danger: #a92b2f;
@@ -215,6 +215,10 @@
   .hero-in {
     animation: hero-in 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
+
+  .hero-photo {
+    animation: hero-photo 0.8s ease both;
+  }
 }
 
 @keyframes hero-in {
@@ -225,6 +229,17 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes hero-photo {
+  from {
+    opacity: 0.35;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
