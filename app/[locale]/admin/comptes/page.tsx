@@ -5,7 +5,6 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { checkAdminPageAccess } from "@/lib/auth/session";
 import { listAccounts, listAuditLogs } from "@/lib/store/repository";
 import { AccessDenied, PageHeader } from "@/components/ui";
-import { Illustration } from "@/components/illustrations";
 import { AccountsPanel } from "@/components/admin/accounts-panel";
 
 export const dynamic = "force-dynamic";
@@ -51,9 +50,6 @@ export default async function AdminAccountsPage({
 
   return (
     <>
-      <div className="mx-auto max-w-md mb-8">
-        <Illustration illustration="admin" />
-      </div>
       <PageHeader
         eyebrow={dict.nav.admin}
         title={dict.adminAccounts.title}

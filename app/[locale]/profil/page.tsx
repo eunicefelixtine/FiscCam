@@ -5,7 +5,6 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { requirePageSession } from "@/lib/auth/session";
 import { getMerchantBundle } from "@/lib/store/repository";
 import { EmptyState, PageHeader } from "@/components/ui";
-import { Illustration } from "@/components/illustrations";
 import { ProfilePanel } from "@/components/profile/profile-panel";
 
 export const dynamic = "force-dynamic";
@@ -44,9 +43,6 @@ export default async function ProfilPage({
 
   return (
     <>
-      <div className="mx-auto max-w-md mb-8">
-        <Illustration illustration="profil" />
-      </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}
         title={dict.profile.title}

@@ -4,7 +4,6 @@ import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { listAvailableYears, listRuleSets } from "@/lib/store/repository";
 import { PageHeader } from "@/components/ui";
-import { Illustration } from "@/components/illustrations";
 import { TaxSimulator } from "@/components/simulator/tax-simulator";
 
 export const dynamic = "force-dynamic";
@@ -35,9 +34,6 @@ export default async function SimulatorPage({
 
   return (
       <>
-        <div className="mx-auto max-w-md mb-8">
-          <Illustration illustration="simulateur" />
-        </div>
         <PageHeader
         eyebrow={dict.nav.simulateur}
         title={dict.simulateur.title}

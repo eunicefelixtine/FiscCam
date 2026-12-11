@@ -4,7 +4,6 @@ import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { getCurrentSession, sanitizeNextPath } from "@/lib/auth/session";
 import { PageHeader } from "@/components/ui";
-import { Illustration } from "@/components/illustrations";
 import { OtpRegisterForm } from "@/components/auth/otp-register-form";
 
 export const dynamic = "force-dynamic";
@@ -39,10 +38,8 @@ export default async function InscriptionPage({
 
   return (
     <>
-      <div className="mx-auto max-w-md mb-8">
-        <Illustration illustration="inscription" />
-      </div>
       <PageHeader
+        tone="plain"
         eyebrow={dict.nav.mySpace}
         title={dict.register.title}
         subtitle={dict.register.subtitle}

@@ -7,7 +7,6 @@ import { TAX_SHEETS } from "@/lib/data/tax-sheets";
 import { Alert, Badge, Card, PageHeader } from "@/components/ui";
 import { Icon } from "@/components/ui/icon";
 import { formatDate } from "@/lib/domain/money";
-import { Illustration } from "@/components/illustrations";
 
 export async function generateMetadata({
   params,
@@ -30,9 +29,6 @@ export default async function TaxSheetsPage({
 
   return (
     <div className="space-y-6">
-      <div className="mx-auto max-w-md mb-8">
-        <Illustration illustration="fiches" />
-      </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}
         title={dict.taxSheets.title}

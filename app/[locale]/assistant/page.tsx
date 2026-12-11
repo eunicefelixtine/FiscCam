@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { PageHeader } from "@/components/ui";
-import { Illustration } from "@/components/illustrations";
 import { Assistant } from "@/components/assistant/assistant";
 
 export async function generateMetadata({
@@ -27,9 +26,6 @@ export default async function AssistantPage({
 
   return (
     <>
-      <div className="mx-auto max-w-md mb-8">
-        <Illustration illustration="assistant" />
-      </div>
       <PageHeader
         eyebrow={dict.nav.assistant}
         title={dict.assistant.title}

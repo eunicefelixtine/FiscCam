@@ -4,7 +4,6 @@ import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { TAX_CENTERS } from "@/lib/data/knowledge";
 import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
-import { Illustration } from "@/components/illustrations";
 
 export async function generateMetadata({
   params,
@@ -37,9 +36,6 @@ export default async function DirectoryPage({
 
   return (
     <>
-      <div className="mx-auto max-w-md mb-8">
-        <Illustration illustration="annuaire" />
-      </div>
       <PageHeader
         eyebrow={dict.nav.annuaire}
         title={dict.annuaire.title}

@@ -4,7 +4,6 @@ import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { requirePageSession } from "@/lib/auth/session";
 import { PageHeader } from "@/components/ui";
-import { Illustration } from "@/components/illustrations";
 import { ScanForm } from "@/components/scan/scan-form";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +26,6 @@ export default async function ScanPage({ params }: { params: Promise<{ locale: s
 
   return (
     <>
-        <div className="mx-auto max-w-md mb-8">
-          <Illustration illustration="scan" />
-        </div>
         <PageHeader eyebrow={dict.nav.scan} title={dict.scan.title} subtitle={dict.scan.subtitle} />
       <ScanForm locale={locale} dict={dict} />
     </>

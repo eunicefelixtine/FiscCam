@@ -11,7 +11,6 @@ import {
 } from "@/lib/store/repository";
 import { PageHeader } from "@/components/ui";
 import { CalendarView } from "@/components/calendar/calendar-view";
-import { Illustration } from "@/components/illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -51,9 +50,6 @@ export default async function CalendrierPage({
 
   return (
     <>
-      <div className="mx-auto max-w-md mb-8">
-        <Illustration illustration="calendrier" />
-      </div>
       <PageHeader
         eyebrow={dict.nav.mySpace}
         title={dict.calendar.title}

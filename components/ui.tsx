@@ -48,31 +48,76 @@ export function PageHeader({
   title,
   subtitle,
   action,
+  tone = "hero",
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
   subtitle?: ReactNode;
   action?: ReactNode;
+  tone?: "hero" | "plain";
 }) {
+  if (tone === "plain") {
+    return (
+      <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
+        <div className="max-w-4xl">
+          {eyebrow ? (
+            <p className="eyebrow mb-2 flex items-center gap-2">
+              <span className="h-px w-6 bg-accent" aria-hidden />
+              {eyebrow}
+            </p>
+          ) : null}
+          <h1 className="text-[1.7rem] font-semibold leading-tight text-ink sm:text-[2rem]">
+            {title}
+          </h1>
+          {subtitle ? (
+            <p className="mt-2 max-w-3xl text-[14.5px] leading-relaxed text-muted">
+              {subtitle}
+            </p>
+          ) : null}
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </header>
+    );
+  }
+
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
-      <div className="max-w-4xl">
-        {eyebrow ? (
-          <p className="eyebrow mb-2 flex items-center gap-2">
-            <span className="h-px w-6 bg-accent" aria-hidden />
-            {eyebrow}
-          </p>
-        ) : null}
-        <h1 className="text-[1.7rem] font-semibold leading-tight text-ink sm:text-[2rem]">
-          {title}
-        </h1>
-        {subtitle ? (
-          <p className="mt-2 max-w-3xl text-[14.5px] leading-relaxed text-muted">
-            {subtitle}
-          </p>
-        ) : null}
+    <header className="relative mb-7 overflow-hidden rounded-2xl bg-primary-dark text-white shadow-[var(--shadow-card)]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.16]"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.85) 1px, transparent 0)",
+          backgroundSize: "20px 20px",
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-14 -top-20 size-64 rounded-full border-[28px] border-accent/25"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-24 right-24 size-48 rounded-full bg-accent/10 blur-2xl"
+      />
+      <div className="relative flex flex-wrap items-end justify-between gap-5 px-6 py-7 sm:px-8 sm:py-9">
+        <div className="max-w-3xl">
+          {eyebrow ? (
+            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.17em] text-accent">
+              <span className="h-px w-6 bg-accent" aria-hidden />
+              {eyebrow}
+            </p>
+          ) : null}
+          <h1 className="mt-2 text-[1.7rem] font-semibold leading-tight sm:text-[2.1rem]">
+            {title}
+          </h1>
+          {subtitle ? (
+            <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-white/75">
+              {subtitle}
+            </p>
+          ) : null}
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
     </header>
   );
 }

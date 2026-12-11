@@ -8,7 +8,6 @@ import { formatDate } from "@/lib/domain/money";
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
 import { DocumentForm } from "@/components/payments/document-form";
 import { PrintButton } from "@/components/payments/print-button";
-import { Illustration } from "@/components/illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +30,6 @@ export default async function DocumentsPage({ params }: { params: Promise<{ loca
 
   return (
     <>
-      <div className="mx-auto max-w-md mb-8">
-        <Illustration illustration="documents" />
-      </div>
       <PageHeader eyebrow={fr ? "Documents" : "Documents"} title={fr ? "Coffre-fort documentaire" : "Document safe"} subtitle={fr ? "Attestations, patentes, déclarations et quittances." : "Certificates, licences, returns and receipts."} />
       {expiring.length > 0 ? <div className="mb-6 rounded-2xl border border-warning bg-warning-soft p-4 text-sm"><strong>{fr ? "Rappel à 30 jours" : "30-day reminder"}</strong><p className="mt-1 text-muted">{expiring.map((document) => document.name).join(" · ")}</p></div> : null}
       <div className="grid gap-6 xl:grid-cols-[360px_1fr]">

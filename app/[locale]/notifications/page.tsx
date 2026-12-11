@@ -6,7 +6,6 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { requirePageSession } from "@/lib/auth/session";
 import { listUserNotifications, markNotificationRead } from "@/lib/store/repository";
 import { EmptyState, PageHeader } from "@/components/ui";
-import { NotificationBell } from "@/components/notifications/notification-bell";
 
 export const dynamic = "force-dynamic";
 
@@ -36,9 +35,6 @@ export default async function NotificationsPage({
 
   return (
     <div className="space-y-6">
-      <div className="mx-auto max-w-md mb-8">
-        <NotificationBell locale={locale} dict={dict} userId={userId} />
-      </div>
       <PageHeader
         eyebrow={dict.nav.notifications}
         title={dict.notifications.title}
