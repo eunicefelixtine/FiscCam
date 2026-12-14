@@ -107,7 +107,10 @@ function blobConfig(): BlobOptions | null {
 async function blobRead(config: BlobOptions): Promise<{ raw: string; etag: string | null }> {
   const result = await get(BLOB_PATHNAME, { ...config, useCache: false });
   if (!result) return { raw: "", etag: null };
-  return { raw: await new Response(result.stream).text(), etag: result.blob.etag };
+  // `get` renvoie un ETag faible (`W/"…"`) alors que l'API `put` compare
+  // l'ETag fort : on retire le préfixe de faiblesse.
+  const etag = result.blob.etag.replace(/^W\//, "");
+  return { raw: await new Response(result.stream).text(), etag };
 }
 
 /** Crée le document initial ; un échec de course signifie qu'il existe déjà. */
