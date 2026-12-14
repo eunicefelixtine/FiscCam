@@ -318,6 +318,37 @@ jamais être copiés dans l'image : utiliser les variables d'environnement ou un
 gestionnaire de secrets. Procédure de retour arrière : redéployer le tag
 précédent (`docker compose up -d` avec l'image GHCR antérieure).
 
+### Déploiement Vercel
+
+Instance publique : **https://fiscam.vercel.app**
+
+Le déploiement de production utilise **Vercel Blob** (stockage privé
+`fiscam/db.json`) : le système de fichiers de Vercel étant éphémère et en lecture
+seule, le fichier `.data/fiscam.json` n'y est jamais utilisé. Les écritures sont
+protégées par un compare-and-swap sur l'ETag du blob, avec reprise en cas de
+conflit. En local, sans `BLOB_STORE_ID`, l'application continue d'utiliser
+`.data/fiscam.json`.
+
+Variables configurées sur Vercel :
+
+| Variable | Rôle |
+| --- | --- |
+| `AUTH_SECRET` | signature des sessions et des codes OTP (production et preview) |
+| `FISCAM_SEED_DEMO` | `1` : initialise la base avec le jeu de démonstration |
+| `BLOB_STORE_ID` | fourni par le store Vercel Blob connecté au projet |
+
+Sans `SMS_API_KEY`, le mode sandbox affiche le code OTP à l'écran : la connexion
+et l'inscription restent utilisables sans passerelle SMS. Le compte de
+démonstration principal est `+237 670 00 00 01` (propriétaire), et
+`+237 670 00 00 99` pour l'administration.
+
+Redéploiement manuel (le compte Vercel n'a pas encore accès au dépôt GitHub,
+la connexion automatique échoue donc) :
+
+```bash
+npx vercel deploy --prod
+```
+
 ### Points de vigilance
 
 - Les barèmes livrés sont **provisoires** (statut brouillon) et affichés comme
