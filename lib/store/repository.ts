@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 import type {
   AccountUser,
   AuditLog,
@@ -65,33 +66,69 @@ import type {
 } from "@/lib/validation";
 
 /**
- * Persistance locale (socle TSEFACK Klein + lot FOKAM Wilfried).
+ * Persistance du domaine (socle TSEFACK Klein + lot FOKAM Wilfried).
  *
- * Le stockage est un fichier JSON dans `.data/fiscam.json` (non commité).
- * Chaque écriture respecte le contrat de données cible dans `prisma/schema.prisma`
- * pour l'intégration PostgreSQL finale (NZEUTEM Eunice).
+ * Deux modes sont supportés :
+ * - Vercel Blob lorsque `BLOB_STORE_ID` ou `BLOB_READ_WRITE_TOKEN` est fourni :
+ *   indispensable sur Vercel, dont le système de fichiers est en lecture seule
+ *   et éphémère ;
+ * - fichier JSON local `.data/fiscam.json` pour le développement et les tests.
+ *
+ * Le document complet reste conforme au contrat de données cible décrit dans
+ * `prisma/schema.prisma`. Le passage à un adaptateur PostgreSQL/Prisma pourra
+ * remplacer ce stockage sans modifier les fonctions métier.
  */
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "fiscam.json");
+const BLOB_PATHNAME = "fiscam/db.json";
+const BLOB_MAX_ATTEMPTS = 8;
 
 let queue: Promise<unknown> = Promise.resolve();
 
-async function ensureFile(): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
+type BlobOptions = {
+  access: "private";
+  storeId?: string;
+  token?: string;
+};
+
+/** Retourne la configuration Vercel Blob si le déploiement en fournit une. */
+function blobConfig(): BlobOptions | null {
+  const storeId = process.env.BLOB_STORE_ID?.trim();
+  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (!storeId && !token) return null;
+  return { access: "private", storeId, token };
+}
+
+/**
+ * Lit le document persistant. `useCache: false` court-circuite le CDN pour que
+ * les écritures d'une requête soient visibles par la suivante.
+ */
+async function blobRead(config: BlobOptions): Promise<{ raw: string; etag: string | null }> {
+  const result = await get(BLOB_PATHNAME, { ...config, useCache: false });
+  if (!result) return { raw: "", etag: null };
+  return { raw: await new Response(result.stream).text(), etag: result.blob.etag };
+}
+
+/** Crée le document initial ; un échec de course signifie qu'il existe déjà. */
+async function blobInitialize(config: BlobOptions): Promise<void> {
   try {
-    await fs.access(DATA_FILE);
+    await put(BLOB_PATHNAME, JSON.stringify(createInitialDatabase()), {
+      ...config,
+      addRandomSuffix: false,
+      allowOverwrite: false,
+      contentType: "application/json",
+      cacheControlMaxAge: 60,
+    });
   } catch {
-    await fs.writeFile(DATA_FILE, JSON.stringify(createInitialDatabase(), null, 2), "utf8");
+    // Une autre instance a créé le document entre-temps.
   }
 }
 
-async function read(): Promise<FiscalDatabase> {
-  await ensureFile();
-  const raw = await fs.readFile(DATA_FILE, "utf8");
+/** Complète une base ancienne avec les collections ajoutées par les lots suivants. */
+function normalizeDatabase(raw: string): FiscalDatabase {
   const parsed = JSON.parse(raw) as Partial<FiscalDatabase>;
   const fallback = createInitialDatabase();
-  // Tolérance pour les bases créées avant l'ajout du lot FOKAM Wilfried.
   parsed.ruleSets ??= fallback.ruleSets;
   parsed.sales ??= fallback.sales;
   parsed.expenses ??= fallback.expenses;
@@ -116,6 +153,31 @@ async function read(): Promise<FiscalDatabase> {
   parsed.documents ??= fallback.documents;
   migrateDatabase(parsed as FiscalDatabase);
   return parsed as FiscalDatabase;
+}
+
+async function ensureFile(): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  try {
+    await fs.access(DATA_FILE);
+  } catch {
+    await fs.writeFile(DATA_FILE, JSON.stringify(createInitialDatabase(), null, 2), "utf8");
+  }
+}
+
+async function read(): Promise<FiscalDatabase> {
+  const config = blobConfig();
+  if (config) {
+    let current = await blobRead(config);
+    if (!current.etag) {
+      await blobInitialize(config);
+      current = await blobRead(config);
+    }
+    if (!current.raw) throw new Error("Initialisation du stockage impossible.");
+    return normalizeDatabase(current.raw);
+  }
+
+  await ensureFile();
+  return normalizeDatabase(await fs.readFile(DATA_FILE, "utf8"));
 }
 
 /**
@@ -168,8 +230,11 @@ export async function readDb(): Promise<FiscalDatabase> {
   return read();
 }
 
-/** Sérialise les écritures pour éviter les corruptions de fichier. */
+/** Sérialise les écritures locales et protège les écritures distantes. */
 export async function mutate<T>(mutator: (db: FiscalDatabase) => T | Promise<T>): Promise<T> {
+  const config = blobConfig();
+  if (config) return mutateBlob(config, mutator);
+
   const run = queue.then(async () => {
     const db = await read();
     const result = await mutator(db);
@@ -178,6 +243,44 @@ export async function mutate<T>(mutator: (db: FiscalDatabase) => T | Promise<T>)
   });
   queue = run.catch(() => undefined);
   return run;
+}
+
+/**
+ * Le document entier est réécrit à chaque mutation. Le `ifMatch` sur l'ETag
+ * transforme l'écriture en compare-and-swap : si une autre instance a modifié
+ * le document entre-temps, la tentative est rejouée sur la version à jour.
+ */
+async function mutateBlob<T>(
+  config: BlobOptions,
+  mutator: (db: FiscalDatabase) => T | Promise<T>,
+): Promise<T> {
+  for (let attempt = 0; attempt < BLOB_MAX_ATTEMPTS; attempt += 1) {
+    const current = await blobRead(config);
+    if (!current.etag) {
+      await blobInitialize(config);
+      continue;
+    }
+
+    const db = normalizeDatabase(current.raw);
+    const result = await mutator(db);
+
+    try {
+      await put(BLOB_PATHNAME, JSON.stringify(db), {
+        ...config,
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        ifMatch: current.etag,
+        contentType: "application/json",
+        cacheControlMaxAge: 60,
+      });
+      return result;
+    } catch (error) {
+      if (error instanceof BlobPreconditionFailedError) continue;
+      throw error;
+    }
+  }
+
+  throw new Error("Le service est momentanément occupé. Veuillez réessayer.");
 }
 
 function audit(
